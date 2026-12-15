@@ -106,7 +106,8 @@ service cloud.firestore {
       allow list: if platformAdmin();
 
       allow create: if verified() && okSlug(ws) && !freeDomain(myDomain())
-        && request.resource.data.keys().hasOnly(['name', 'domain', 'createdBy', 'createdAt', 'size'])
+        && request.resource.data.keys().hasOnly(['name', 'domain', 'createdBy', 'createdAt', 'size', 'approved'])
+        && request.resource.data.approved == false          // every new company waits for Dialboard staff
         && shortStr(request.resource.data.name, 80) && request.resource.data.name.size() > 1
         && request.resource.data.domain == myDomain()
         && request.resource.data.createdBy == request.auth.uid
@@ -118,9 +119,12 @@ service cloud.firestore {
         && getAfter(/databases/$(db)/documents/domains/$(myDomain())).data.slug == ws
         && getAfter(/databases/$(db)/documents/workspaces/$(ws)/members/$(request.auth.uid)).data.role == 'admin';
 
-      allow update: if (isAdmin(ws) || platformAdmin())
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'size'])
-        && shortStr(request.resource.data.name, 80) && request.resource.data.name.size() > 1;
+      allow update: if ((isAdmin(ws) || platformAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'size'])
+          && shortStr(request.resource.data.name, 80) && request.resource.data.name.size() > 1)
+        // only Dialboard staff approve a company
+        || (platformAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved'])
+          && request.resource.data.approved is bool);
       allow delete: if platformAdmin();
 
       match /members/{uid} {
@@ -163,7 +167,7 @@ service cloud.firestore {
 
       // links to their Operations, TV display and sidebar: every approved member can open them
       match /private/links {
-        allow get: if isMember(ws) || platformAdmin();
+        allow get: if (isMember(ws) && get(/databases/$(db)/documents/workspaces/$(ws)).data.approved == true) || platformAdmin();
         allow create, update: if (isAdmin(ws) || platformAdmin())
           && request.resource.data.keys().hasOnly(['ops', 'display', 'panel'])
           && okLink(request.resource.data, 'ops') && okLink(request.resource.data, 'display') && okLink(request.resource.data, 'panel');

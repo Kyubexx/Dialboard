@@ -104,7 +104,7 @@ export async function slugTaken(slug) { return (await getDoc(doc(db, "slugs", sl
 
 export async function createWorkspace({ name, slug, size }) {
   const u = auth.currentUser, dom = domainOf(u.email), b = writeBatch(db), at = serverTimestamp();
-  b.set(doc(db, "workspaces", slug), { name, domain: dom, createdBy: u.uid, createdAt: at, size });
+  b.set(doc(db, "workspaces", slug), { name, domain: dom, createdBy: u.uid, createdAt: at, size, approved: false });
   b.set(doc(db, "slugs", slug), { at });
   b.set(doc(db, "domains", dom), { slug });
   b.set(doc(db, "workspaces", slug, "members", u.uid), { email: u.email.toLowerCase(), name: u.displayName || "", role: "admin", status: "active", at });
@@ -186,6 +186,7 @@ export async function sendSupport({ company, topic, message, phone }) {
 }
 
 // ── staff only ──
+export const approveWorkspace = slug => updateDoc(doc(db, "workspaces", slug), { approved: true });
 export const saveBilling = (slug, b) => setDoc(doc(db, "workspaces", slug, "private", "billing"), b);
 export async function allWorkspaces() {
   const ws = (await getDocs(collection(db, "workspaces"))).docs.map(d => Object.assign({ slug: d.id }, d.data()));

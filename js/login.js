@@ -144,7 +144,7 @@ $("v-setup").addEventListener("submit", e => {
     try {
       await fb.createWorkspace({ name, slug, size: f.size.value });
       await fb.tellLeads({ name: u.displayName || u.email, company: name, email: u.email, phone: f.phone.value, size: f.size.value,
-        message: "Created a Dialboard: getdialboard.com/" + slug, source: "Workspace signup" });
+        message: "Requested a Dialboard: getdialboard.com/" + slug + ". Approve it at getdialboard.com/admin", source: "Workspace request" });
       go(slug);
     } catch (x) {
       if (x.code === "permission-denied") { err("setup", "Someone just took that address, or your company already has a Dialboard. Refresh and try again."); }

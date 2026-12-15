@@ -19,7 +19,7 @@ const anon = () => env.unauthenticatedContext().firestore();
 
 async function create(db, uid, email, slug, name = "Call Center 15") {
   const dom = email.split("@")[1], b = writeBatch(db), at = serverTimestamp();
-  b.set(doc(db, "workspaces", slug), { name, domain: dom, createdBy: uid, createdAt: at, size: "11–25" });
+  b.set(doc(db, "workspaces", slug), { name, domain: dom, createdBy: uid, createdAt: at, size: "11–25", approved: false });
   b.set(doc(db, "slugs", slug), { at });
   b.set(doc(db, "domains", dom), { slug });
   b.set(doc(db, "workspaces", slug, "members", uid), { email, name: "", role: "admin", status: "active", at });
@@ -35,6 +35,7 @@ after(() => env.cleanup());
 beforeEach(async () => {
   await env.clearFirestore();
   await assertSucceeds(create(as("maya"), "maya", people.maya.email, "callcenter15"));
+  await assertSucceeds(updateDoc(doc(as("staff"), "workspaces/callcenter15"), { approved: true }));
   await assertSucceeds(setDoc(doc(as("maya"), "workspaces/callcenter15/private/links"), { ops: "https://script.google.com/a/exec", display: "", panel: "" }));
 });
 
@@ -182,4 +183,22 @@ test("people can change their own name, and only their name", async () => {
   await member(as("sam"), "callcenter15", "sam", people.sam.email, "member", "pending");
   await assertFails(updateDoc(doc(as("sam"), "workspaces/callcenter15/members/sam"), { name: "Sam", status: "active" }));
   await assertFails(updateDoc(doc(as("sam"), "workspaces/callcenter15/members/maya"), { name: "Hacked" }));
+});
+
+// ── approval ──
+test("new companies start unapproved, can't approve themselves, and can't open links until staff approve", async () => {
+  await assertSucceeds(create(as("rival"), "rival", people.rival.email, "rivalco", "Rival Co"));
+  await assertFails(updateDoc(doc(as("rival"), "workspaces/rivalco"), { approved: true }));
+  await assertSucceeds(setDoc(doc(as("staff"), "workspaces/rivalco/private/links"), { ops: "https://x.example/exec", display: "", panel: "" }));
+  await assertFails(getDoc(doc(as("rival"), "workspaces/rivalco/private/links")));
+  await assertSucceeds(updateDoc(doc(as("staff"), "workspaces/rivalco"), { approved: true }));
+  await assertSucceeds(getDoc(doc(as("rival"), "workspaces/rivalco/private/links")));
+});
+test("a company can't create itself already approved", async () => {
+  const db = as("rival"), dom = "rival.com", b = writeBatch(db), at = serverTimestamp();
+  b.set(doc(db, "workspaces", "rivalco"), { name: "Rival", domain: dom, createdBy: "rival", createdAt: at, size: "1–10", approved: true });
+  b.set(doc(db, "slugs", "rivalco"), { at });
+  b.set(doc(db, "domains", dom), { slug: "rivalco" });
+  b.set(doc(db, "workspaces", "rivalco", "members", "rival"), { email: people.rival.email, name: "", role: "admin", status: "active", at });
+  await assertFails(b.commit());
 });

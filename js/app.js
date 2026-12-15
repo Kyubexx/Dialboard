@@ -41,6 +41,7 @@ fb.onUser(async u => {
       ? deny("Waiting for approval", "An admin from your company still needs to approve you.", "Check again", "/login")
       : deny("No access", "This Dialboard belongs to another company, or you haven't been added yet.", "Go to my Dialboard", "/login");
     ws = r.ws; me = r.me; links = r.links || {}; billing = r.billing; isStaff = !!r.staff;
+    if (!ws.approved && !isStaff) return deny("Request received", "Thanks! We're reviewing your request for getdialboard.com/" + slug + ". We'll email you as soon as your Dialboard is approved, usually within one business day.", "Message us", "mailto:" + (CONTACT.email || "hello@getdialboard.com") + "?subject=" + encodeURIComponent("My Dialboard request: " + slug));
     render(u);
   } catch (e) { deny("Couldn't load", fb.nice(e), "Try again", location.pathname); }
 });
@@ -284,7 +285,8 @@ async function staffList(u) {
     list.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
     $("wsRows").innerHTML = list.map(w => {
       const n = ["ops", "display", "panel"].filter(k => w.links && w.links[k]).length;
-      return `<tr><td><b>${esc(w.name)}</b></td><td><a class="link" href="/${esc(w.slug)}">/${esc(w.slug)}</a></td><td>${esc(w.domain)}</td><td>${w.createdAt ? new Date(w.createdAt.seconds * 1000).toLocaleDateString() : ""}</td><td>${n === 3 ? "✅ Ready" : n ? n + " of 3" : "⚠️ Needs setup"}</td></tr>`;
+      const st = !w.approved ? `⏳ Awaiting approval <button class="chip go" type="button" data-approvews="${esc(w.slug)}">Approve</button>` : n === 3 ? "✅ Ready" : n ? "Links: " + n + " of 3" : "⚠️ Needs links";
+      return `<tr><td><b>${esc(w.name)}</b></td><td><a class="link" href="/${esc(w.slug)}">/${esc(w.slug)}</a></td><td>${esc(w.domain)}</td><td>${w.createdAt ? new Date(w.createdAt.seconds * 1000).toLocaleDateString() : ""}</td><td>${st}</td></tr>`;
     }).join("") || '<tr><td colspan="5" class="hint">No workspaces yet.</td></tr>';
     $("loading").hidden = true; $("staff").hidden = false; document.title = "All workspaces · Dialboard";
   } catch (e) { deny("Couldn't load", fb.nice(e), "Try again", "/admin"); }
@@ -296,3 +298,11 @@ $("meAv").addEventListener("click", e => { e.stopPropagation(); menuOpen($("meMe
 document.addEventListener("click", e => { if (!e.target.closest("#meMenu")) menuOpen(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") menuOpen(false); });
 $("mmAcct").addEventListener("click", () => menuOpen(false));
+
+// staff: approve a company's request
+$("wsRows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-approvews]"); if (!b) return;
+  b.disabled = true;
+  try { await fb.approveWorkspace(b.dataset.approvews); toast("Approved. Email them that it's ready."); await staffList(fb.currentUser()); }
+  catch (x) { toast(fb.nice(x)); b.disabled = false; }
+});
