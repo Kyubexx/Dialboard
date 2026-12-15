@@ -18,7 +18,7 @@ window.DIALBOARD_CONFIG = {
   staffEmails: ["hello@getdialboard.com"],
 
   // Your web address, and whether each client's own subdomain (acme.getdialboard.com) is live. Turn this on after the
-  // Cloudflare step in cloudflare/README.md. Until then, clients see getdialboard.com/acme.
+  // Cloudflare step is done (see your setup guide). Until then, clients see getdialboard.com/acme.
   domain: "getdialboard.com",
   subdomains: false,
 
