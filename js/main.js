@@ -26,7 +26,7 @@
     ["Won't this distract my reps?","It's built not to. Celebrations and bingo only react to real sales, so the way to 'play' is to close. Reps never leave their dialer, trivia takes one tap, chat is limited to messages you approve, and nothing appears on the TV unless you push it. Most of Dialboard is plain floor tooling: scripts, callbacks, targets and reports."],
     ["Do I need any new hardware?","No. Dialboard runs in a web browser, so any TV that can show a browser works: a smart TV, a streaming stick or a small PC. Reps use a Chrome sidebar, and managers use any browser or the Android app."],
     ["Does it work with our dialer or CRM?","Dialboard runs beside the tools your reps already use. The sidebar sits next to the dialer, and sales go in by pasting the sale message or entering it in seconds. We set it up around your workflow during the pilot."],
-    ["Where does our sales data live?","In your own private database inside your company's Google account. There are no outside servers holding your sales, and access can be limited to your company's Google domain."],
+    ["Where does our sales data live?","In Dialboard's secure database on Google Cloud. It's encrypted, each company can only ever see its own data, and we never sell or share it. Want your data exported or deleted? Just ask."],
     ["Is it only for call centers?","No. Any sales team with a floor and a TV can use it: phone sales, inside sales, retail and showroom teams."],
     ["What does it cost?","The first 7 days are free. After that it's a one-time price of $399, with setup and support included. No monthly bill and no per-seat counting."]
   ];
