@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Dialboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-art">
+    <div class="blobs"><i></i><i></i><i></i></div>
+    <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#fff"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#7fb800"/></svg>Dialboard</a>
+    <div>
+      <h2>Your floor, <span>one sign-in away.</span></h2>
+      <ul>
+        <li><b>🎛️</b>Run the floor from Operations</li>
+        <li><b>📺</b>Point every TV at the right board</li>
+        <li><b>👥</b>Bring your managers onto your team</li>
+      </ul>
+    </div>
+    <small>Your sales data stays in your company's own Google account.</small>
+  </aside>
+
+  <main class="auth-main"><div class="card" id="card">
+    <a class="logo mobile-logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+
+    <!-- sign in -->
+    <form class="view" id="v-signin" novalidate hidden>
+      <h1>Welcome back</h1>
+      <p class="lead">Sign in to your company's Dialboard.</p>
+      <label class="field">Work email<input class="inp" name="email" type="email" autocomplete="username" required></label>
+      <label class="field">Password<span class="pw"><input class="inp" name="pass" type="password" autocomplete="current-password" required><button type="button" data-peek>Show</button></span></label>
+      <div class="row"><label class="check"><input type="checkbox" name="remember" checked> Keep me signed in</label><a class="link" href="#reset" data-go="reset">Forgot password?</a></div>
+      <div class="err" data-err></div>
+      <button class="btn b-ink b-wide" type="submit">Sign in</button>
+      <p class="swap">New to Dialboard? <a class="link" href="#signup" data-go="signup">Create an account</a></p>
+    </form>
+
+    <!-- sign up -->
+    <form class="view" id="v-signup" novalidate hidden>
+      <h1>Create your account</h1>
+      <p class="lead">Use your work email. We'll send a link to confirm it.</p>
+      <label class="field">Your name<input class="inp" name="name" autocomplete="name" required></label>
+      <label class="field">Work email<input class="inp" name="email" type="email" autocomplete="email" placeholder="you@yourcompany.com" required></label>
+      <label class="field">Password<span class="pw"><input class="inp" name="pass" type="password" autocomplete="new-password" minlength="10" required><button type="button" data-peek>Show</button></span></label>
+      <div class="meter"><i id="meter"></i></div>
+      <p class="hint" id="meterT">At least 10 characters.</p>
+      <div class="err" data-err></div>
+      <button class="btn b-ink b-wide" type="submit">Create account</button>
+      <p class="swap">Already have an account? <a class="link" href="#signin" data-go="signin">Sign in</a></p>
+    </form>
+
+    <!-- forgot password -->
+    <form class="view" id="v-reset" novalidate hidden>
+      <h1>Reset your password</h1>
+      <p class="lead">We'll email you a link to pick a new one.</p>
+      <label class="field">Work email<input class="inp" name="email" type="email" autocomplete="email" required></label>
+      <div class="err" data-err></div><div class="ok" data-ok></div>
+      <button class="btn b-ink b-wide" type="submit">Send reset link</button>
+      <p class="swap"><a class="link" href="#signin" data-go="signin">← Back to sign in</a></p>
+    </form>
+
+    <!-- check your email -->
+    <div class="view" id="v-verify" hidden>
+      <div class="big-icon" style="background:#eef2ff">✉️</div>
+      <h1>Check your email</h1>
+      <p class="lead">We sent a link to <b id="vEmail"></b>. Click it, then come back here.</p>
+      <div class="err" data-err></div><div class="ok" data-ok></div>
+      <button class="btn b-ink b-wide" type="button" id="verified">I've confirmed my email</button>
+      <button class="btn b-soft b-wide" type="button" id="resend">Send the link again</button>
+      <p class="hint">Not there? Check spam, or <a class="link" href="#" id="diffEmail">use a different email</a>.</p>
+    </div>
+
+    <!-- set up a new workspace -->
+    <form class="view" id="v-setup" novalidate hidden>
+      <div class="big-icon" style="background:#eaf9c4">🚀</div>
+      <h1>Set up your Dialboard</h1>
+      <p class="lead">You're the first one here from <b id="sDomain"></b>. You'll be its admin.</p>
+      <label class="field">Company name<input class="inp" name="company" autocomplete="organization" required></label>
+      <label class="field">Your Dialboard address<div class="addr"><span>getdialboard.com/</span><input name="slug" autocomplete="off" spellcheck="false" maxlength="30" required></div></label>
+      <p class="hint" id="slugT">Lowercase letters, numbers and dashes.</p>
+      <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <label class="field">Reps on your floor<select class="inp" name="size"><option>1–10</option><option selected>11–25</option><option>26–50</option><option>51–100</option><option>100+</option></select></label>
+        <label class="field">Phone<input class="inp" name="phone" type="tel" autocomplete="tel" placeholder="For setup help"></label>
+      </div>
+      <div class="err" data-err></div>
+      <button class="btn b-ink b-wide" type="submit">Create my Dialboard</button>
+      <p class="swap"><a class="link" href="#" data-signout>Sign out</a></p>
+    </form>
+
+    <!-- company already has one -->
+    <div class="view" id="v-join" hidden>
+      <div class="big-icon" style="background:#e9e3ff">👋</div>
+      <h1><span id="jName"></span> is already on Dialboard</h1>
+      <p class="lead">Ask to join and an admin from your company will let you in.</p>
+      <div class="err" data-err></div>
+      <button class="btn b-ink b-wide" type="button" id="askJoin">Ask to join</button>
+      <p class="swap"><a class="link" href="#" data-signout>Sign out</a></p>
+    </div>
+
+    <!-- invited -->
+    <div class="view" id="v-invite" hidden>
+      <div class="big-icon" style="background:#ffe1ee">🎉</div>
+      <h1>You're invited</h1>
+      <p class="lead">You've been invited to join <b id="iName"></b> on Dialboard.</p>
+      <div class="err" data-err></div>
+      <button class="btn b-ink b-wide" type="button" id="accept">Join the team</button>
+      <p class="swap"><a class="link" href="#" data-signout>Sign out</a></p>
+    </div>
+
+    <!-- waiting for approval -->
+    <div class="view" id="v-pending" hidden>
+      <div class="big-icon" style="background:#fff0c2">⏳</div>
+      <h1>Waiting for approval</h1>
+      <p class="lead">Your request to join <b id="pName"></b> is with your company's admin. You'll get in as soon as they approve it.</p>
+      <button class="btn b-ink b-wide" type="button" id="recheck">Check again</button>
+      <p class="swap"><a class="link" href="#" data-signout>Sign out</a></p>
+    </div>
+
+    <!-- personal email -->
+    <div class="view" id="v-personal" hidden>
+      <div class="big-icon" style="background:#ffe6d4">🏢</div>
+      <h1>Use your work email</h1>
+      <p class="lead">Dialboard accounts belong to companies, so we need your company email, not a personal one. If your company already uses Dialboard, ask an admin to invite you.</p>
+      <button class="btn b-ink b-wide" type="button" data-signout>Sign in with a work email</button>
+    </div>
+
+    <div class="view" id="v-wait" hidden><div class="spin" style="margin:40px auto"></div></div>
+  </div></main>
+</div>
+<script src="js/config.js"></script>
+<script type="module" src="js/login.js"></script>
+</body>
+</html>

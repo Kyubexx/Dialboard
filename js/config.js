@@ -1,0 +1,45 @@
+// Dialboard site settings. Everything here is safe to be public.
+window.DIALBOARD_CONFIG = {
+  // Your lead tracker: Apps Script web app URL (Deploy > Manage deployments > Web app URL).
+  // Demo requests, new company sign-ups and customer support messages all land there.
+  leadsUrl: "",
+
+  // Firebase > Project settings > General > Your apps > Web app > Config.
+  // These values are meant to be public: your security rules are what protect the data.
+  firebase: {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    appId: ""
+  },
+
+  // Dialboard staff who can see every company at getdialboard.com/admin.
+  // Must match the list in firebase/firestore.rules.
+  staffEmails: ["hello@getdialboard.com"],
+
+  // Payments (Stripe). Card details never touch your site.
+  billing: {
+    trialDays: 7,
+    // Stripe > Payment Links > your subscription link (https://buy.stripe.com/...).
+    // Used for every company unless you set a custom one for them at /admin.
+    paymentLink: "",
+    // Stripe > Settings > Billing > Customer portal > "Login link" (https://billing.stripe.com/p/login/...).
+    // Lets customers update their card, see invoices and cancel.
+    portalUrl: "",
+    // Shown on the Billing tab when a company has no custom price, e.g. "$199 / month per floor".
+    price: ""
+  },
+
+  // App downloads shown on every company's Downloads tab. Put the files in /downloads (or GitHub Releases).
+  downloads: {
+    android: "",     // e.g. "/downloads/Dialboard-Operations.apk"
+    extension: ""    // e.g. "/downloads/Dialboard-Sidebar.zip"
+  },
+
+  // How customers reach you.
+  contact: {
+    email: "hello@getdialboard.com",
+    phone: "",       // e.g. "(512) 555-0100"
+    bookCallUrl: ""  // e.g. a Calendly or Google Calendar booking link
+  }
+};

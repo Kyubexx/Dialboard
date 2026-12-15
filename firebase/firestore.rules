@@ -1,0 +1,188 @@
+rules_version = '2';
+
+// Dialboard workspaces. Everything is denied unless a rule below allows it.
+//
+// Layout:
+//   slugs/{slug}                         taken addresses (no data)
+//   domains/{domain}                     { slug }  which workspace owns an email domain
+//   invites/{email}                      { slug, invitedBy, at }
+//   users/{uid}                          { workspace }  where to send someone after login
+//   workspaces/{slug}                    { name, domain, createdBy, createdAt, size }
+//   workspaces/{slug}/members/{uid}      { email, name, role: admin|member, status: active|pending, at }
+//   workspaces/{slug}/private/links      { ops, display, panel }  only active members can read
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ── who is asking ──
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function myDomain() { return myEmail().split('@')[1]; }
+
+    // Your Dialboard staff accounts. Edit this list, then publish the rules again.
+    function platformAdmin() {
+      return verified() && myEmail() in ['hello@getdialboard.com'];
+    }
+
+    function freeDomain(d) {
+      return d in ['gmail.com', 'googlemail.com', 'yahoo.com', 'ymail.com', 'rocketmail.com', 'outlook.com',
+        'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me',
+        'protonmail.com', 'pm.me', 'gmx.com', 'gmx.us', 'mail.com', 'yandex.com', 'zoho.com', 'zohomail.com',
+        'tutanota.com', 'fastmail.com', 'hey.com', 'comcast.net', 'att.net', 'verizon.net', 'sbcglobal.net',
+        'bellsouth.net', 'cox.net', 'charter.net', 'earthlink.net', 'duck.com'];
+    }
+
+    function okSlug(s) {
+      return s.matches('^[a-z0-9]([a-z0-9-]{1,28})[a-z0-9]$')
+        && !(s in ['login', 'signup', 'app', 'admin', 'api', 'assets', 'css', 'js', 'www', 'help', 'support',
+          'about', 'pricing', 'terms', 'privacy', 'security', 'blog', 'docs', 'status', 'dashboard',
+          'settings', 'account', 'index', 'firebase', 'apps-script', 'dialboard', 'getdialboard']);
+    }
+
+    function memberDoc(ws) { return /databases/$(db)/documents/workspaces/$(ws)/members/$(request.auth.uid); }
+    function isMember(ws) {
+      return verified() && exists(memberDoc(ws)) && get(memberDoc(ws)).data.status == 'active';
+    }
+    function isAdmin(ws) {
+      return isMember(ws) && get(memberDoc(ws)).data.role == 'admin';
+    }
+    function shortStr(v, max) { return v is string && v.size() <= max; }
+    // an optional field that, when filled in, must be an https web address
+    function okLink(data, k) {
+      return !(k in data) || data[k] == '' || (shortStr(data[k], 400) && data[k].matches('^https://[^\\s"<>]+$'));
+    }
+
+    // ── taken addresses: any verified user may check one, created only with its workspace ──
+    match /slugs/{slug} {
+      allow get: if verified();
+      allow create: if verified() && okSlug(slug)
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time
+        && !exists(/databases/$(db)/documents/workspaces/$(slug))
+        && getAfter(/databases/$(db)/documents/workspaces/$(slug)).data.createdBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // ── one workspace per company email domain ──
+    match /domains/{domain} {
+      allow get: if (verified() && domain == myDomain()) || platformAdmin();
+      allow create: if verified() && domain == myDomain() && !freeDomain(domain)
+        && request.resource.data.keys().hasOnly(['slug'])
+        && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.slug)).data.createdBy == request.auth.uid
+        && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.slug)).data.domain == domain;
+      allow update, delete: if platformAdmin();
+    }
+
+    // ── invites: the invited person and that workspace's admins can see one ──
+    match /invites/{email} {
+      allow get: if (verified() && email == myEmail()) || platformAdmin()
+        || (resource != null && isAdmin(resource.data.slug));
+      allow list: if platformAdmin() || isAdmin(resource.data.slug);
+      allow create: if email == email.lower() && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.keys().hasOnly(['slug', 'invitedBy', 'at'])
+        && request.resource.data.invitedBy == request.auth.uid
+        && request.resource.data.at == request.time
+        && (isAdmin(request.resource.data.slug) || platformAdmin());
+      allow delete: if (verified() && email == myEmail()) || platformAdmin()
+        || isAdmin(resource.data.slug);
+      allow update: if false;
+    }
+
+    // ── where to send someone after login (only their own) ──
+    match /users/{uid} {
+      allow get: if verified() && uid == request.auth.uid;
+      allow create, update: if verified() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['workspace'])
+        && shortStr(request.resource.data.workspace, 30);
+      allow delete: if verified() && uid == request.auth.uid;
+    }
+
+    match /workspaces/{ws} {
+      // members, staff, and colleagues from the same email domain (so they can ask to join) may read the name
+      allow get: if isMember(ws) || platformAdmin()
+        || (verified() && resource.data.domain == myDomain());
+      allow list: if platformAdmin();
+
+      allow create: if verified() && okSlug(ws) && !freeDomain(myDomain())
+        && request.resource.data.keys().hasOnly(['name', 'domain', 'createdBy', 'createdAt', 'size'])
+        && shortStr(request.resource.data.name, 80) && request.resource.data.name.size() > 1
+        && request.resource.data.domain == myDomain()
+        && request.resource.data.createdBy == request.auth.uid
+        && shortStr(request.resource.data.size, 20)
+        && request.resource.data.createdAt == request.time
+        // the same batch must also reserve the address
+        && existsAfter(/databases/$(db)/documents/slugs/$(ws))
+        // the same batch must also claim the domain and add the creator as admin
+        && getAfter(/databases/$(db)/documents/domains/$(myDomain())).data.slug == ws
+        && getAfter(/databases/$(db)/documents/workspaces/$(ws)/members/$(request.auth.uid)).data.role == 'admin';
+
+      allow update: if (isAdmin(ws) || platformAdmin())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'size'])
+        && shortStr(request.resource.data.name, 80) && request.resource.data.name.size() > 1;
+      allow delete: if platformAdmin();
+
+      match /members/{uid} {
+        allow get: if (verified() && uid == request.auth.uid) || isMember(ws) || platformAdmin();
+        allow list: if isMember(ws) || platformAdmin();
+
+        // 1) the creator, in the same batch that creates the workspace
+        // 2) someone from the company's email domain asking to join (pending until approved)
+        // 3) someone with an invite to this workspace
+        allow create: if verified() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'status', 'at'])
+          && request.resource.data.email == myEmail()
+          && shortStr(request.resource.data.name, 80)
+          && request.resource.data.at == request.time
+          && (
+            (!exists(/databases/$(db)/documents/workspaces/$(ws))
+              && getAfter(/databases/$(db)/documents/workspaces/$(ws)).data.createdBy == request.auth.uid
+              && request.resource.data.role == 'admin' && request.resource.data.status == 'active')
+            || (get(/databases/$(db)/documents/workspaces/$(ws)).data.domain == myDomain()
+              && request.resource.data.role == 'member' && request.resource.data.status == 'pending')
+            || (exists(/databases/$(db)/documents/invites/$(myEmail()))
+              && get(/databases/$(db)/documents/invites/$(myEmail())).data.slug == ws
+              && request.resource.data.role == 'member' && request.resource.data.status == 'active')
+          );
+
+        // admins approve people and change roles, but never their own record;
+        // everyone can change the name on their own record
+        allow update: if ((isAdmin(ws) || platformAdmin()) && uid != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status'])
+            && request.resource.data.role in ['admin', 'member']
+            && request.resource.data.status in ['active', 'pending'])
+          || (verified() && uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+            && shortStr(request.resource.data.name, 80));
+
+        // admins remove others; anyone but an admin can leave
+        allow delete: if ((isAdmin(ws) || platformAdmin()) && uid != request.auth.uid)
+          || (verified() && uid == request.auth.uid && resource.data.role != 'admin');
+      }
+
+      // links to their Operations, TV display and sidebar: every approved member can open them
+      match /private/links {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create, update: if (isAdmin(ws) || platformAdmin())
+          && request.resource.data.keys().hasOnly(['ops', 'display', 'panel'])
+          && okLink(request.resource.data, 'ops') && okLink(request.resource.data, 'display') && okLink(request.resource.data, 'panel');
+        allow delete: if platformAdmin();
+      }
+
+      // plan and payment status: the company's admins can read it, only Dialboard staff can change it
+      match /private/billing {
+        allow get: if isAdmin(ws) || platformAdmin();
+        allow create, update: if platformAdmin()
+          && request.resource.data.keys().hasOnly(['plan', 'status', 'price', 'renews', 'payLink', 'note'])
+          && (!('status' in request.resource.data) || request.resource.data.status in ['trial', 'active', 'past_due', 'canceled'])
+          && (!('plan' in request.resource.data) || shortStr(request.resource.data.plan, 60))
+          && (!('price' in request.resource.data) || shortStr(request.resource.data.price, 40))
+          && (!('renews' in request.resource.data) || shortStr(request.resource.data.renews, 20))
+          && (!('note' in request.resource.data) || shortStr(request.resource.data.note, 300))
+          && okLink(request.resource.data, 'payLink');
+        allow delete: if platformAdmin();
+      }
+    }
+  }
+}
