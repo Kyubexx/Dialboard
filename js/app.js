@@ -33,7 +33,7 @@ fb.onUser(async u => {
   if (!u) return location.replace("/login?next=" + encodeURIComponent(staffView ? "/admin" : "/" + slug));
   if (!u.emailVerified) return location.replace("/login");
   $("me").hidden = false; paintMe(u);
-  if (staffView) return staffList(u);
+  if (staffView) { $("meAv").removeAttribute("href"); return staffList(u); }
   if (!fb.okSlug(slug)) return deny("Page not found", "That Dialboard address doesn't exist.", "Go to my Dialboard", "/login");
   try {
     const r = await fb.loadWorkspace(slug);
@@ -205,7 +205,7 @@ $("pwReset").addEventListener("click", async e => {
   try { await fb.resetPassword(fb.currentUser().email); toast("Reset link sent to " + fb.currentUser().email); } catch (x) { $("pwErr").textContent = fb.nice(x); }
   finally { e.target.disabled = false; }
 });
-["out", "dOut"].forEach(id => $(id).addEventListener("click", () => fb.signOut().then(() => location.replace("/login"))));
+["out", "dOut", "topOut"].forEach(id => $(id).addEventListener("click", () => fb.signOut().then(() => location.replace("/login"))));
 $("leave").addEventListener("click", async e => {
   const b = e.target;
   if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to leave"; return; }
