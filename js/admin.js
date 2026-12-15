@@ -12,7 +12,7 @@ let WS = [], LEADS = null, STATUSES = [], leadErr = "";
 let started = false;
 fb.onUser(async u => {
   if (started) return; started = true;
-  if (!u) return location.replace("/login?next=/admin");
+  if (!u) return location.replace("/login?next=" + encodeURIComponent("/admin" + location.search + location.hash));
   if (!fb.isStaff(u)) { $("loading").hidden = true; $("denied").hidden = false; return; }
   $("me").hidden = false; $("meName").textContent = $("mmName").textContent = u.displayName || "Staff"; $("meEmail").textContent = $("mmEmail").textContent = u.email; $("meAv").textContent = (u.displayName || u.email)[0].toUpperCase();
   try { WS = await fb.allWorkspaces(); } catch (e) { toast(fb.nice(e)); }
@@ -91,7 +91,7 @@ function drawOne(w) {
       <div class="row-btns" style="margin:0">${w.approved ? "" : '<button class="chip go" type="button" data-do="approve">Approve and start trial</button>'}<a class="chip" style="text-decoration:none" href="/${esc(w.slug)}#settings">Their settings</a><button class="chip" type="button" data-do="mail">Email their admins</button></div></div>
     <form id="appForm" novalidate><h3 class="h3">App address</h3>
       <p class="hint" style="margin-bottom:10px">Their Apps Script web app. Change it here and everything follows: Operations at the next sign-in, TVs and sidebars within 15 minutes.</p>
-      <div class="inv"><input class="inp" name="url" aria-label="App address" placeholder="https://script.google.com/macros/s/…/exec" value="${esc((w.links.ops || "").split("?")[0])}"><button class="btn b-ink" type="submit">Save address</button></div>
+      <div class="inv"><input class="inp" name="url" aria-label="App address" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(arriving(w) || (w.links.ops || "").split("?")[0])}"><button class="btn b-ink" type="submit">Save address</button></div>
       <div class="err" id="appErr" style="margin-top:8px"></div>
       ${w.links.code ? `<div class="lk"><b>📺 TV link</b><code>${esc(w.links.display)}</code><button class="chip" type="button" data-copy="${esc(w.links.display)}">Copy</button></div><div class="lk"><b>🔑 Setup code</b><code>${esc(w.links.code)}</code><button class="chip" type="button" data-copy="${esc(w.links.code)}">Copy</button><button class="chip warn" type="button" data-do="recode">New code</button></div>` : ""}</form>
     <form id="planForm" novalidate style="margin-top:26px"><h3 class="h3">Plan & access</h3><div class="grid2">
@@ -111,6 +111,8 @@ function drawOne(w) {
     ${ans ? `<h3 class="h3" style="margin-top:26px">What they told us</h3><dl class="facts">${QUESTIONS.map(q => `<div><dt>${esc(q.q)}</dt><dd>${[].concat(ans[q.id] || []).map(v => esc((q.a.find(x => x[0] === v) || [])[1] || v)).join(", ") || "–"}</dd></div>`).join("")}</dl>` : ""}`;
   $("wsOne").dataset.slug = w.slug;
 }
+// "Connect it to Dialboard" on a fresh deployment brings its address here. It's only filled in: nothing changes until you save.
+function arriving(w) { const a = new URLSearchParams(location.search).get("app") || ""; return location.hash === "#" + w.slug && fb.APP_URL.test(a) ? a : ""; }
 const cur = () => WS.find(w => w.slug === $("wsOne").dataset.slug);
 async function refresh(slug) { WS = await fb.allWorkspaces(); WS.sort((a, b) => ((b.createdAt || {}).seconds || 0) - ((a.createdAt || {}).seconds || 0)); paint(); const w = WS.find(x => x.slug === slug); if (w) drawOne(w); syncNotices(); }
 $("wsOne").addEventListener("click", async e => {
@@ -135,7 +137,7 @@ $("wsOne").addEventListener("submit", async e => {
   if (f.id === "appForm") {
     const url = f.url.value.trim().split("?")[0]; $("appErr").textContent = "";
     if (!fb.APP_URL.test(url)) return $("appErr").textContent = "Paste the web app address from Deploy > Manage deployments. It ends in /exec.";
-    b.disabled = true; try { await fb.saveApp(w.slug, url, w.links.code); await refresh(w.slug); toast("Saved. Everything will move over."); } catch (x) { $("appErr").textContent = fb.nice(x); } finally { b.disabled = false; } return;
+    b.disabled = true; try { await fb.saveApp(w.slug, url, w.links.code); await refresh(w.slug); if (location.search) history.replaceState(null, "", "/admin#" + w.slug); toast("Saved. Everything will move over."); } catch (x) { $("appErr").textContent = fb.nice(x); } finally { b.disabled = false; } return;
   }
   $("planErr").textContent = "";
   const locks = {}; f.querySelectorAll("[data-f]").forEach(s => { if (s.value !== "undefined") locks[s.dataset.f] = s.value === "true"; });

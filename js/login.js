@@ -25,7 +25,7 @@ async function run(btn, fn) {
   if (busy) return; busy = true; const label = btn.textContent; btn.disabled = true; btn.textContent = "One moment…";
   try { await fn(); } finally { busy = false; btn.disabled = false; btn.textContent = label; }
 }
-const ssoNext = /^\/sso\?w=[a-z0-9-]+(&to=sidebar)?$/.test(next) ? next : "";   // came here on the way into Operations
+const ssoNext = /^\/sso\?w=[a-z0-9-]+(&to=(sidebar|app))?$/.test(next) ? next : "";   // came here on the way into Operations
 function go(slug) { location.href = ssoNext || (next === "/" + slug || next.startsWith("/" + slug + "#") ? next : "/" + slug); }
 
 // ── after sign-in: decide where this person goes ──
@@ -36,7 +36,7 @@ async function land() {
   show("wait");
   try { route = await fb.whereTo(); } catch (e) { show("signin"); return err("signin", fb.nice(e)); }
   if (route.kind === "home") return go(route.slug);
-  if (fb.isStaff(u)) { location.href = ssoNext || "/admin"; return; }   // Dialboard staff go to the all-companies list
+  if (fb.isStaff(u)) { location.href = ssoNext || (/^\/admin\?app=[\w%.~-]+#[a-z0-9-]+$/.test(next) ? next : "/admin"); return; }   // Dialboard staff go to the all-companies list
   if (route.kind === "pending") { $("pName").textContent = route.name; return show("pending"); }
   if (route.kind === "invite") { $("iName").textContent = fb.address(route.slug); return show("invite"); }
   if (route.kind === "join") { $("jName").textContent = route.name; return show("join"); }
