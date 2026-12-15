@@ -2,7 +2,7 @@
 window.DIALBOARD_CONFIG = {
   // Your lead tracker: Apps Script web app URL (Deploy > Manage deployments > Web app URL).
   // Demo requests, new company sign-ups and customer support messages all land there.
-  leadsUrl: "",
+  leadsUrl: "https://script.google.com/macros/s/AKfycbwyfuymie_8YYsz0DSucppQvwP1NUGLcLSaZ9Yz9ki7Q916VMpT_jpKggUOvRkCQHmLJQ/exec",
 
   // Firebase > Project settings > General > Your apps > Web app > Config.
   // These values are meant to be public: your security rules are what protect the data.
