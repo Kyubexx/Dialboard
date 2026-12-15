@@ -8,10 +8,14 @@ import {
 } from "./vendor/firebase.js";
 
 const CFG = window.DIALBOARD_CONFIG || {};
-if (!CFG.firebase || !CFG.firebase.apiKey) console.warn("Dialboard: add your Firebase settings to js/config.js");
-const app = initializeApp(CFG.firebase || { apiKey: "missing", projectId: "missing", appId: "missing" });
-const auth = getAuth(app);
-const db = getFirestore(app);
+// Until the Firebase settings are filled in, the pages still load and say sign-in is coming soon.
+export const configured = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.projectId);
+let app = null, auth = null, db = null;
+if (configured) {
+  try { app = initializeApp(CFG.firebase); auth = getAuth(app); db = getFirestore(app); }
+  catch (e) { console.error("Dialboard: Firebase settings in js/config.js look wrong", e); }
+} else console.warn("Dialboard: add your Firebase settings to js/config.js");
+const ready = () => { if (!auth) throw Object.assign(new Error("not configured"), { code: "not-configured" }); };
 
 export const FREE_DOMAINS = ["gmail.com", "googlemail.com", "yahoo.com", "ymail.com", "rocketmail.com", "outlook.com",
   "hotmail.com", "live.com", "msn.com", "icloud.com", "me.com", "mac.com", "aol.com", "proton.me", "protonmail.com", "pm.me",
@@ -30,20 +34,22 @@ export const isStaff = u => !!u && u.emailVerified && (CFG.staffEmails || []).ma
 const back = () => ({ url: location.origin + "/login" });
 
 // ── sign-in ──
-export const currentUser = () => auth.currentUser;
-export function onUser(cb) { return onAuthStateChanged(auth, cb); }
+export const currentUser = () => auth ? auth.currentUser : null;
+export function onUser(cb) { if (!auth) { setTimeout(() => cb(null), 0); return () => {}; } return onAuthStateChanged(auth, cb); }
 export async function signUp(name, email, pass) {
+  ready();
   const c = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), pass);
   if (name) await updateProfile(c.user, { displayName: name.trim().slice(0, 80) });
   await sendEmailVerification(c.user, back());
   return c.user;
 }
 export async function signIn(email, pass, remember) {
+  ready();
   await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
   return (await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), pass)).user;
 }
 export const signOut = () => fbSignOut(auth);
-export const resetPassword = email => sendPasswordResetEmail(auth, email.trim().toLowerCase(), back());
+export const resetPassword = email => { ready(); return sendPasswordResetEmail(auth, email.trim().toLowerCase(), back()); };
 export const resendVerification = () => sendEmailVerification(auth.currentUser, back());
 export async function refreshUser() { await reload(auth.currentUser); await auth.currentUser.getIdToken(true); return auth.currentUser; }
 
@@ -63,7 +69,9 @@ export function nice(e) {
     "auth/user-disabled": "This account has been turned off. Contact hello@getdialboard.com.",
     "auth/requires-recent-login": "For safety, sign out and back in, then try again.",
     "auth/missing-password": "Enter your current password.",
-    "permission-denied": "You don't have access to do that."
+    "permission-denied": "You don't have access to do that.",
+    "not-configured": "Sign-in opens soon. Want a demo now? Email hello@getdialboard.com.",
+    "auth/invalid-api-key": "Sign-in isn't set up correctly yet. Email hello@getdialboard.com."
   })[c] || "Something went wrong. Please try again.";
 }
 

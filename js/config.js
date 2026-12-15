@@ -7,10 +7,10 @@ window.DIALBOARD_CONFIG = {
   // Firebase > Project settings > General > Your apps > Web app > Config.
   // These values are meant to be public: your security rules are what protect the data.
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    appId: ""
+    apiKey: "AIzaSyDvfsjQzy5qn6p-W9rhFP7RVqP0A28ksIg",
+    authDomain: "dialboard-9db47.firebaseapp.com",
+    projectId: "dialboard-9db47",
+    appId: "1:970191660973:web:cad2a225efd24eae88a324"
   },
 
   // Dialboard staff who can see every company at getdialboard.com/admin.

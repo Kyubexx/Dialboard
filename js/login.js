@@ -22,6 +22,7 @@ function go(slug) { location.href = (next && next.startsWith("/" + slug) ? next 
 
 // ── after sign-in: decide where this person goes ──
 async function land() {
+  if (!fb.configured) { show("signin"); err("signin", fb.nice({ code: "not-configured" })); return; }
   const u = fb.currentUser(); if (!u) return show(location.hash === "#signup" ? "signup" : "signin");
   if (!u.emailVerified) { $("vEmail").textContent = u.email; return show("verify"); }
   show("wait");

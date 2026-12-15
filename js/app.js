@@ -29,6 +29,7 @@ async function copy(text, what) {
 let started = false;
 fb.onUser(async u => {
   if (started) return; started = true;
+  if (!fb.configured) return deny("Sign-in opens soon", "Company accounts aren't switched on yet.", "Back to Dialboard", "/");
   if (!u) return location.replace("/login?next=" + encodeURIComponent(staffView ? "/admin" : "/" + slug));
   if (!u.emailVerified) return location.replace("/login");
   $("me").hidden = false; paintMe(u);
