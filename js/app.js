@@ -129,16 +129,16 @@ function portalUrl() {
 }
 function paintBilling() {
   const s = status(), b = billing || {};
-  const labels = { trial: "Free trial", active: "Active", past_due: "Payment due", canceled: "Canceled" };
+  const labels = { trial: "Free trial", active: "Paid", past_due: "Payment due", canceled: "Canceled" };
   $("planStatus").textContent = labels[s]; $("planStatus").className = "pill big s-" + s;
   $("planName").textContent = b.plan || "Dialboard";
   $("planPrice").textContent = b.price || BILL.price || "Pricing set up with you on your demo call";
   const end = trialEnd(), when = end.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
-  $("planRenew").textContent = s === "trial" ? (end > Date.now() ? "Trial ends " + when : "Trial ended " + when) : s === "active" && b.renews ? "Renews " + when : s === "canceled" ? "No upcoming charges" : "";
+  $("planRenew").textContent = s === "trial" ? (end > Date.now() ? "Trial ends " + when : "Trial ended " + when) : s === "active" ? "Paid in full. Thank you!" : s === "canceled" ? "No upcoming charges" : "";
   const pay = payUrl(), portal = portalUrl();
-  setLink($("payBtn"), pay); $("payBtn").textContent = s === "active" ? "Change plan →" : s === "past_due" ? "Pay now →" : "Start my subscription →";
+  setLink($("payBtn"), pay); $("payBtn").textContent = s === "past_due" ? "Pay now →" : "Buy Dialboard →";
   if (s === "active" && !b.payLink) $("payBtn").hidden = true;
-  setLink($("portalBtn"), portal);
+  setLink($("portalBtn"), portal); $("portalBtn").hidden = !portal;
   $("billNote").textContent = b.note || (!pay ? "Online payment is being set up. We'll send your first invoice by email." : "");
 }
 $("billForm").addEventListener("submit", async e => {

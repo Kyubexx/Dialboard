@@ -27,7 +27,7 @@ window.DIALBOARD_CONFIG = {
     // Lets customers update their card, see invoices and cancel.
     portalUrl: "",
     // Shown on the Billing tab when a company has no custom price, e.g. "$199 / month per floor".
-    price: ""
+    price: "$399 one-time"
   },
 
   // App downloads shown on every company's Downloads tab. Put the files in /downloads (or GitHub Releases).

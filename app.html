@@ -86,14 +86,14 @@
     <div class="panel">
       <div class="facts3">
         <div><b>🔒 Secure checkout</b><p>Payments go through Stripe. Your card details never touch Dialboard.</p></div>
-        <div><b>🧾 Invoices</b><p>Use "Invoices &amp; card" to download receipts, update your card or cancel.</p></div>
+        <div><b>🧾 Receipts</b><p>Stripe emails your receipt the moment you pay. Need an invoice for accounting? <a class="link" href="#support">Message us</a>.</p></div>
         <div><b>🤝 Questions?</b><p>Need a quote for more floors or invoicing instead? <a class="link" href="#support">Message us</a>.</p></div>
       </div>
     </div>
     <div class="panel" id="staffBill" hidden>
       <div class="ph"><div><h2>Staff: this company's plan</h2><p class="sub">Only you see this. The company's admins see the result above.</p></div></div>
       <form id="billForm" class="grid2" novalidate>
-        <label class="field">Status<select class="inp" name="status"><option value="trial">Free trial</option><option value="active">Active</option><option value="past_due">Payment due</option><option value="canceled">Canceled</option></select></label>
+        <label class="field">Status<select class="inp" name="status"><option value="trial">Free trial</option><option value="active">Paid</option><option value="past_due">Payment due</option><option value="canceled">Canceled</option></select></label>
         <label class="field">Plan name<input class="inp" name="plan" placeholder="Dialboard · 1 floor"></label>
         <label class="field">Price<input class="inp" name="price" placeholder="$199 / month"></label>
         <label class="field">Renews or trial ends<input class="inp" name="renews" type="date"></label>

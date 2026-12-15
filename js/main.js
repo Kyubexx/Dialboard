@@ -28,7 +28,7 @@
     ["Does it work with our dialer or CRM?","Dialboard runs beside the tools your reps already use. The sidebar sits next to the dialer, and sales go in by pasting the sale message or entering it in seconds. We set it up around your workflow during the pilot."],
     ["Where does our sales data live?","In your own private database inside your company's Google account. There are no outside servers holding your sales, and access can be limited to your company's Google domain."],
     ["Is it only for call centers?","No. Any sales team with a floor and a TV can use it: phone sales, inside sales, retail and showroom teams."],
-    ["What does it cost?","The first 7 days are free. After that it's a simple flat monthly price per floor, support included, so you're not counting seats. Ask for a quote on your demo call."]
+    ["What does it cost?","The first 7 days are free. After that it's a one-time price of $399, with setup and support included. No monthly bill and no per-seat counting."]
   ];
 
   // ---- nav ----
