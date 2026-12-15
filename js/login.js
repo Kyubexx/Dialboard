@@ -79,6 +79,7 @@ $("v-signup").addEventListener("submit", e => {
   if (!fb.isWorkEmail(f.email.value)) return err("signup", "Use your company email, not a personal one like Gmail or Outlook.");
   if (f.pass.value.length < 10) return err("signup", "Pick a password of at least 10 characters.");
   if (pwScore(f.pass.value) < 2) return err("signup", "Make your password a little stronger: mix in numbers or capitals.");
+  if (!f.agree.checked) return err("signup", "Please agree to the Terms of Service and Privacy Policy.");
   run(b, async () => {
     try { const u = await fb.signUp(f.name.value, f.email.value, f.pass.value); f.pass.value = ""; $("vEmail").textContent = u.email; show("verify"); }
     catch (x) { err("signup", fb.nice(x)); }
