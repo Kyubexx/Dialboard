@@ -33,7 +33,7 @@ fb.onUser(async u => {
   if (!u) return location.replace("/login?next=" + encodeURIComponent(staffView ? "/admin" : "/" + slug));
   if (!u.emailVerified) return location.replace("/login");
   $("me").hidden = false; paintMe(u);
-  if (staffView) { $("meAv").removeAttribute("href"); return staffList(u); }
+  if (staffView) { $("mmAcct").hidden = true; return staffList(u); }
   if (!fb.okSlug(slug)) return deny("Page not found", "That Dialboard address doesn't exist.", "Go to my Dialboard", "/login");
   try {
     const r = await fb.loadWorkspace(slug);
@@ -45,7 +45,7 @@ fb.onUser(async u => {
   } catch (e) { deny("Couldn't load", fb.nice(e), "Try again", location.pathname); }
 });
 function paintMe(u) {
-  $("meName").textContent = u.displayName || u.email.split("@")[0]; $("meEmail").textContent = u.email;
+  $("meName").textContent = $("mmName").textContent = u.displayName || u.email.split("@")[0]; $("meEmail").textContent = $("mmEmail").textContent = u.email;
   $("meAv").textContent = (u.displayName || u.email)[0].toUpperCase();
 }
 
@@ -289,3 +289,10 @@ async function staffList(u) {
     $("loading").hidden = true; $("staff").hidden = false; document.title = "All workspaces · Dialboard";
   } catch (e) { deny("Couldn't load", fb.nice(e), "Try again", "/admin"); }
 }
+
+// avatar menu
+const menuOpen = on => { $("meMenu").hidden = !on; $("meAv").setAttribute("aria-expanded", on); };
+$("meAv").addEventListener("click", e => { e.stopPropagation(); menuOpen($("meMenu").hidden); });
+document.addEventListener("click", e => { if (!e.target.closest("#meMenu")) menuOpen(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") menuOpen(false); });
+$("mmAcct").addEventListener("click", () => menuOpen(false));
