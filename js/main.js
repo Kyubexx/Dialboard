@@ -28,7 +28,7 @@
     ["Does it work with our dialer or CRM?","Dialboard runs beside the tools your reps already use. The sidebar sits next to the dialer, and sales go in by pasting the sale message or entering it in seconds. We set it up around your workflow during the pilot."],
     ["Where does our sales data live?","In Dialboard's secure database on Google Cloud. It's encrypted, each company can only ever see its own data, and we never sell or share it. Want your data exported or deleted? Just ask."],
     ["Is it only for call centers?","No. Any sales team with a floor and a TV can use it: phone sales, inside sales, retail and showroom teams."],
-    ["What does it cost?","The first 7 days are free. After that it's a one-time price of $399, with setup and support included. No monthly bill and no per-seat counting."]
+    ["What does it cost?","The first 7 days are free. After that it's a one-time price of $399, with setup and support included. No monthly bill and no charge per rep."]
   ];
 
   // ---- nav ----
@@ -66,6 +66,20 @@
   // ---- manager rail ----
   $("rail").innerHTML = CARDS.map(([img, c, t, d]) => `<div class="card" style="--c:${c}"><img src="assets/${img}.jpg" alt="${esc(t)}" loading="lazy"><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join("");
   const rail = $("rail"), stepW = () => (rail.firstElementChild ? rail.firstElementChild.offsetWidth + 20 : 300);
+  // Grab a card and drag: the row follows the mouse, keeps a little momentum, then settles on a card. Touch already scrolls by itself.
+  let grab = null, glide = 0;
+  rail.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button) return; cancelAnimationFrame(glide); grab = { x: e.clientX, left: rail.scrollLeft, last: e.clientX, t: performance.now(), v: 0 }; });
+  addEventListener("pointermove", e => {
+    if (!grab) return; const dx = e.clientX - grab.x; if (Math.abs(dx) > 4) rail.classList.add("drag");
+    const t = performance.now(); grab.v = .7 * (e.clientX - grab.last) / Math.max(1, t - grab.t) + .3 * grab.v; grab.last = e.clientX; grab.t = t; rail.scrollLeft = grab.left - dx;
+  });
+  const drop = () => {
+    if (!grab) return; let v = performance.now() - grab.t > 80 ? 0 : -grab.v * 16; grab = null;
+    const settle = () => { const w = stepW(); rail.scrollTo({ left: Math.round(rail.scrollLeft / w) * w, behavior: reduce ? "auto" : "smooth" }); setTimeout(() => rail.classList.remove("drag"), 420); };
+    const slide = () => { if (Math.abs(v) < 1) return settle(); rail.scrollLeft += v; v *= .93; glide = requestAnimationFrame(slide); };
+    reduce ? settle() : slide();
+  };
+  addEventListener("pointerup", drop); addEventListener("pointercancel", drop); rail.addEventListener("dragstart", e => e.preventDefault());
   $("prev").addEventListener("click", () => rail.scrollBy({ left: -stepW(), behavior: "smooth" }));
   $("next").addEventListener("click", () => rail.scrollBy({ left: stepW(), behavior: "smooth" }));
 
@@ -160,9 +174,10 @@
   }
 
   // ---- live SHA-256 ----
-  const pw = $("pw"), hx = $("hx");
+  // Stored logins get their own random salt, so the same password never looks the same twice.
+  const pw = $("pw"), hx = $("hx"), salt = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("");
   const hash = async () => {
-    try { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw.value));
+    try { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + pw.value));
       hx.textContent = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join(""); }
     catch (e) { hx.textContent = "a5c95e887dbf1c0a49fd01bced847d64a1a134ec2a7d09332c85d361aeb0f9b8"; }
   };
@@ -206,4 +221,8 @@
     }
   });
   $("yr").textContent = new Date().getFullYear();
+
+  // ---- visit counts: Cloudflare Web Analytics, no cookies. Off until there's a token in js/config.js ----
+  const beacon = window.DIALBOARD_CONFIG && window.DIALBOARD_CONFIG.cloudflareAnalytics;
+  if (beacon) { const s = document.createElement("script"); s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js"; s.dataset.cfBeacon = JSON.stringify({ token: beacon }); document.body.append(s); }
 }

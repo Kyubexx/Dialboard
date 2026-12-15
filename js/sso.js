@@ -15,7 +15,9 @@ fb.onUser(async u => {
   if (!u || !u.emailVerified) return login();
   $("name").textContent = u.displayName || u.email.split("@")[0]; $("email").textContent = u.email; $("av").textContent = (u.displayName || u.email)[0].toUpperCase();
   card("Continue as", "", true);
-  $("go").textContent = side ? "Sign in to the sidebar" : "Open Operations"; $("go").focus();
+  $("go").textContent = side ? "Unlock Host tools" : "Open Operations";
+  // Reps share the browser the sidebar is in, so being signed in here isn't enough: prove it's you, every time.
+  if (side && fb.hasPassword()) { $("passBox").hidden = false; $("pass").focus(); } else $("go").focus();
 });
 const WHY = {
   "not-member": ["You're not on this team", "Ask an admin to invite the email below, or use a different account."],
@@ -23,8 +25,10 @@ const WHY = {
   "ended": ["This Dialboard is paused", "The trial or plan has ended. An admin can sort it out on the Billing page."]
 };
 $("go").addEventListener("click", async () => {
-  $("go").disabled = true; $("err").textContent = "";
+  $("err").textContent = ""; if (side && fb.hasPassword() && !$("pass").value) { $("err").textContent = "Type your password."; return $("pass").focus(); }
+  $("go").disabled = true;
   try {
+    if (side) await fb.reauth($("pass").value);
     const w = await fb.loadWorkspace(slug);
     if (!w.access || w.me.staff) throw Object.assign(new Error(), { code: "not-member" });
     let to;
@@ -34,4 +38,5 @@ $("go").addEventListener("click", async () => {
     location.replace(to.toString());
   } catch (e) { $("go").disabled = false; if (WHY[e.code]) card(WHY[e.code][0], WHY[e.code][1], false); else $("err").textContent = fb.nice(e); }
 });
+$("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
 $("other").addEventListener("click", () => fb.signOut().then(login));

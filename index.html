@@ -22,7 +22,7 @@
   <a class="logo" href="#top"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
   <div class="links"><a href="#how">How it works</a><a href="#play">Try it</a><a href="#managers">For managers</a><a href="#security">Security</a><a href="#faq">FAQ</a></div>
   <a class="login" href="/login">Log in</a>
-  <a class="btn b-ink" href="#contact">Start free trial</a>
+  <a class="btn b-ink" href="/login#signup">Get started</a>
 </div></nav>
 
 <header class="hero" id="top">
@@ -31,7 +31,7 @@
     <span class="pill"><b></b>Sales performance for floor leaders</span>
     <h1>More sales from the floor <span>you already have.</span></h1>
     <p>Live sales, targets and product goals on your floor TV. A script and callback sidebar right next to the dialer. And a moment of recognition every time someone closes, so the energy never drops. Every bit of it runs on real sales, and none of it pulls a rep off the phone.</p>
-    <div class="ctas"><a class="btn b-ink" href="#contact">Start a free 7-day trial →</a><a class="btn b-line" href="#how">See how it works</a></div>
+    <div class="ctas"><a class="btn b-ink" href="/login#signup">Start a free 7-day trial →</a><a class="btn b-line" href="#how">See how it works</a></div>
     <div class="stage"><div class="tv" id="tv">
       <video id="demo" src="assets/demo.mp4" poster="assets/demo-poster.jpg" autoplay muted loop playsinline preload="auto"></video>
       <button class="sound" id="sound" type="button">🔊 Watch with sound</button>
@@ -81,18 +81,18 @@
 <section class="sec" id="security"><div class="w sec-in">
   <div class="in-view">
     <h2>Your sales data<br><span style="color:var(--blue)">stays yours.</span></h2>
-    <p style="color:var(--sub);font-size:19px;margin-top:18px">Built for the questions your IT team will ask. Try it: type any password and see exactly how an Operations login is stored.</p>
+    <p style="color:var(--sub);font-size:19px;margin-top:18px">Built for the questions your IT team will ask. Try it: type any password and see how a rep's login is stored.</p>
     <div class="facts">
       <div><b>🏢 Private to your company</b><p>Each company only ever sees its own data. We never sell or share it.</p></div>
       <div><b>🔐 Encrypted in transit and at rest</b><p>HTTPS in transit, the same as online banking. Google encrypts stored data with AES-256.</p></div>
       <div><b>🚫 Guessing gets blocked</b><p>Repeated wrong passwords are blocked automatically.</p></div>
-      <div><b>🪪 Work emails only</b><p>Every account needs a confirmed company email, and your admins approve who joins.</p></div>
+      <div><b>🪪 You decide who gets in</b><p>Every account needs a confirmed email. Your admins approve who joins and choose what each person can see and do.</p></div>
     </div>
   </div>
   <div class="hash in-view">
     <label for="pw">Type a password</label>
     <input id="pw" value="Summer2026!" autocomplete="off" spellcheck="false">
-    <div class="arrow">↓ SHA-256 · how Operations logins are stored, never as typed</div>
+    <div class="arrow">↓ Salted SHA-256 · how rep logins are stored, never as typed</div>
     <div class="out" id="hx"></div>
   </div>
 </div></section>
@@ -132,7 +132,7 @@
     </div>
     <form id="f" class="in-view" novalidate>
       <div class="two"><label>Your name<input name="name" autocomplete="name" required></label><label>Company<input name="company" autocomplete="organization" required></label></div>
-      <div class="two"><label>Work email<input name="email" type="email" autocomplete="email" required></label><label>Phone<input name="phone" type="tel" autocomplete="tel" required></label></div>
+      <div class="two"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Phone<input name="phone" type="tel" autocomplete="tel" required></label></div>
       <div class="two"><label>Reps on your floor<select name="size"><option>1–10</option><option selected>11–25</option><option>26–50</option><option>51–100</option><option>100+</option></select></label>
         <label>Best time to reach you<select name="best_time"><option>Anytime</option><option>Morning</option><option>Midday</option><option>Afternoon</option></select></label></div>
       <div class="pref" role="radiogroup" aria-label="Best way to reach you"><span>Best way to reach you</span>
@@ -146,7 +146,7 @@
     <div class="done in-view" id="done" hidden><div class="tick">✓</div><b id="doneT">You're on the list!</b><p id="doneP">We'll reach out soon to set up your demo.</p></div>
   </div>
 </section>
-<footer><div class="w"><span class="logo"><svg viewBox="0 0 32 32" style="width:26px;height:26px"><rect width="32" height="32" rx="9" fill="#fff"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#7fb800"/></svg>Dialboard</span><span>© <span id="yr">2026</span> Dialboard. Built for sales floors.</span><span class="r"><a href="#how">How it works</a><a href="#security">Security</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:hello@getdialboard.com">Contact</a></span></div></footer>
+<footer><div class="w"><span class="logo"><svg viewBox="0 0 32 32" style="width:26px;height:26px"><rect width="32" height="32" rx="9" fill="#fff"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#7fb800"/></svg>Dialboard</span><span>© <span id="yr">2026</span> Dialboard. Built for sales floors.</span><span class="r"><a href="#how">How it works</a><a href="#security">Security</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/eula">App license</a><a href="mailto:hello@getdialboard.com">Contact</a></span></div></footer>
 
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>

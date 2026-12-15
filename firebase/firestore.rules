@@ -58,7 +58,7 @@ service cloud.firestore {
         && !(s in ['login', 'signup', 'app', 'admin', 'api', 'assets', 'css', 'js', 'www', 'help', 'support',
           'about', 'pricing', 'terms', 'privacy', 'security', 'blog', 'docs', 'status', 'dashboard',
           'settings', 'account', 'index', 'firebase', 'apps-script', 'dialboard', 'getdialboard',
-          'sso', 'tv', 'eula', 'unclaimed', 'legal', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'slack', 'floor', 'downloads',
+          'sso', 'tv', 'hooks', 'eula', 'unclaimed', 'legal', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'slack', 'floor', 'downloads',
           'staging', 'dev', 'test', 'demo', 'billing', 'team', 'crm']);
     }
 

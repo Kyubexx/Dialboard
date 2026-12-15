@@ -25,7 +25,7 @@ export const SHARED_DOMAINS = ["gmail.com", "googlemail.com", "yahoo.com", "ymai
   "comcast.net", "att.net", "verizon.net", "sbcglobal.net", "bellsouth.net", "cox.net", "charter.net", "earthlink.net", "duck.com"];
 export const RESERVED = ["login", "signup", "app", "admin", "api", "assets", "css", "js", "www", "help", "support", "about", "pricing",
   "terms", "privacy", "security", "blog", "docs", "status", "dashboard", "settings", "account", "index", "firebase", "apps-script",
-  "dialboard", "getdialboard", "sso", "eula", "unclaimed", "legal", "mail", "email", "smtp", "ftp", "cdn", "slack", "floor", "downloads",
+  "dialboard", "getdialboard", "sso", "tv", "hooks", "eula", "unclaimed", "legal", "mail", "email", "smtp", "ftp", "cdn", "slack", "floor", "downloads",
   "staging", "dev", "test", "demo", "billing", "team", "crm"];
 export const domainOf = e => String(e || "").trim().toLowerCase().split("@")[1] || "";
 // A company address stands for its company. A personal one (Gmail and so on) only stands for itself.
@@ -196,7 +196,7 @@ export const revokeInvite = email => deleteDoc(doc(db, "invites", email));
 export const saveName = (slug, name) => updateDoc(doc(db, "workspaces", slug), { name });
 
 // ── your own sign-in ──
-async function reauth(current) {
+export async function reauth(current) {
   const u = auth.currentUser;
   if (!hasPassword()) { await reauthenticateWithPopup(u, new GoogleAuthProvider()); return u; }
   await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current));
