@@ -22,7 +22,7 @@ window.DIALBOARD_CONFIG = {
     trialDays: 7,
     // Stripe > Payment Links > your subscription link (https://buy.stripe.com/...).
     // Used for every company unless you set a custom one for them at /admin.
-    paymentLink: "",
+    paymentLink: "https://buy.stripe.com/4gM3cvf9B1I19H8cMDbfO00",
     // Stripe > Settings > Billing > Customer portal > "Login link" (https://billing.stripe.com/p/login/...).
     // Lets customers update their card, see invoices and cancel.
     portalUrl: "",
