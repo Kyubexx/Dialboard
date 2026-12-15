@@ -2,7 +2,7 @@
 //   1. acme.getdialboard.com opens Acme's Dialboard, or the "claim this page" page if nobody has that address.
 //   2. /slack takes sales people send from Slack and passes them to that company's Operations.
 // Settings (wrangler.toml and `wrangler secret put`): DOMAIN, FIREBASE_PROJECT, SLACK_SIGNING_SECRET, and FLOORS:
-//   { "<Slack team id>": { "url": "https://script.google.com/macros/s/.../exec", "key": "<that client's SLACK_KEY>" } }
+//   { "<Slack team id>": { "code": "<their setup code from /admin>", "key": "<that client's SLACK_KEY>" } }
 const SLUG = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 const OWN = new Set(["www", "hooks"]);
 
@@ -52,12 +52,19 @@ async function slack(req, env, ctx) {
   } else return new Response("", { status: 200 });
   let floor; try { floor = JSON.parse(env.FLOORS || "{}")[team]; } catch (e) {}
   if (!floor) return p ? new Response("") : say("This Slack workspace isn't connected to a Dialboard yet.");
-  ctx.waitUntil(deliver(floor, { text: plain(text), user, id }, reply));   // Slack wants an answer within 3 seconds; Apps Script can take longer
+  ctx.waitUntil(deliver(env, floor, { text: plain(text), user, id }, reply));   // Slack wants an answer within 3 seconds; Apps Script can take longer
   return p ? new Response("") : say("Adding it…");
 }
 export const plain = t => String(t || "").replace(/<(?:https?:|mailto:|tel:)[^|>]*\|([^>]+)>/g, "$1").replace(/<(?:https?:|mailto:|tel:)([^>]+)>/g, "$1").replace(/[*_~`]/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-async function deliver(floor, msg, reply) {
+// where that client's app is right now
+async function appUrl(code, env) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT}/databases/(default)/documents/routes/${encodeURIComponent(code)}`);
+  const url = r.ok ? ((await r.json()).fields || {}).url.stringValue : "";
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) throw new Error("No app address for this client");
+  return url;
+}
+async function deliver(env, floor, msg, reply) {
   let out = "Couldn't reach Operations, so that sale wasn't added. Try again in a minute.";
-  try { const r = await (await fetch(floor.url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ slack: { key: floor.key, ...msg } }) })).json(); out = r.text || r.msg || out; } catch (e) {}
+  try { const r = await (await fetch(await appUrl(floor.code, env), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ slack: { key: floor.key, ...msg } }) })).json(); out = r.text || r.msg || out; } catch (e) {}
   if (/^https:\/\/hooks\.slack\.com\//.test(reply || "")) await fetch(reply, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ response_type: "ephemeral", replace_original: false, text: out }) });
 }

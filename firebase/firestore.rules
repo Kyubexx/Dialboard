@@ -9,12 +9,13 @@ rules_version = '2';
 //   users/{uid}                          { workspace }  where to send someone after login
 //   workspaces/{slug}                    { name, domain, createdBy, createdAt, size }
 //   workspaces/{slug}/members/{uid}      { email, name, role: admin|member, status: active|pending, at, perms, notify }
-//   workspaces/{slug}/private/links      { ops, display, panel }  only active members can read
+//   workspaces/{slug}/private/links      { ops, display, panel, code }  only active members can read; only staff change it
 //   workspaces/{slug}/private/config     { flags, at }            what the workspace's admins switched on
 //   workspaces/{slug}/private/access     { status, until, locks, addons, seats, at }  set by Dialboard staff only
 //   workspaces/{slug}/private/onboarding { answers, at }          sign-up questions
 //   workspaces/{slug}/private/billing    { plan, price, ... }     set by Dialboard staff only
 //   workspaces/{slug}/private/staff      { notes, steps }         Dialboard staff only
+//   routes/{setup code}                  { ws, url, at }        where that workspace's app lives right now
 //   grants/{random id}                   a short pass that lets one person into their Operations (see /sso)
 
 service cloud.firestore {
@@ -57,7 +58,7 @@ service cloud.firestore {
         && !(s in ['login', 'signup', 'app', 'admin', 'api', 'assets', 'css', 'js', 'www', 'help', 'support',
           'about', 'pricing', 'terms', 'privacy', 'security', 'blog', 'docs', 'status', 'dashboard',
           'settings', 'account', 'index', 'firebase', 'apps-script', 'dialboard', 'getdialboard',
-          'sso', 'eula', 'unclaimed', 'legal', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'slack', 'floor', 'downloads',
+          'sso', 'tv', 'eula', 'unclaimed', 'legal', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'slack', 'floor', 'downloads',
           'staging', 'dev', 'test', 'demo', 'billing', 'team', 'crm']);
     }
 
@@ -207,8 +208,10 @@ service cloud.firestore {
       // links to their Operations, TV display and sidebar: every approved member can open them
       match /private/links {
         allow get: if (isMember(ws) && get(/databases/$(db)/documents/workspaces/$(ws)).data.approved == true) || platformAdmin();
-        allow create, update: if (isAdmin(ws) || platformAdmin())
-          && request.resource.data.keys().hasOnly(['ops', 'display', 'panel'])
+        // only Dialboard staff: this decides where a whole floor signs in
+        allow create, update: if platformAdmin()
+          && request.resource.data.keys().hasOnly(['ops', 'display', 'panel', 'code'])
+          && shortStr(request.resource.data.get('code', ''), 40)
           && okLink(request.resource.data, 'ops') && okLink(request.resource.data, 'display') && okLink(request.resource.data, 'panel');
         allow delete: if platformAdmin();
       }
@@ -265,6 +268,21 @@ service cloud.firestore {
       match /private/staff {
         allow read, write: if platformAdmin();
       }
+    }
+
+    // ── where a workspace's app lives ──
+    // TVs, the Chrome sidebar and the Slack bot ask this before they load, so moving a client to a new script is one edit
+    // in /admin. They ask before anyone has signed in, so it's readable by whoever holds the 24-character setup code.
+    // It can't be listed or guessed, and the app behind the address still asks for a sign-in or an approved screen.
+    match /routes/{code} {
+      allow get: if code.matches('^[a-z0-9]{24}$');
+      allow create, update: if platformAdmin() && code.matches('^[a-z0-9]{24}$')
+        && request.resource.data.keys().hasOnly(['ws', 'url', 'at'])
+        && shortStr(request.resource.data.ws, 30)
+        && request.resource.data.url.matches('^https://script[.]google[.]com/macros/s/[A-Za-z0-9_-]{20,200}/exec$')
+        && request.resource.data.at == request.time;
+      allow delete: if platformAdmin();
+      allow list: if false;
     }
 
     // ── single sign-on into Operations ──

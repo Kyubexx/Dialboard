@@ -194,7 +194,6 @@ export async function listInvites(slug) {
 export const invite = (slug, email, perms) => setDoc(doc(db, "invites", email.trim().toLowerCase()), Object.assign({ slug, invitedBy: auth.currentUser.uid, at: serverTimestamp() }, perms ? { perms } : {}));
 export const revokeInvite = email => deleteDoc(doc(db, "invites", email));
 export const saveName = (slug, name) => updateDoc(doc(db, "workspaces", slug), { name });
-export const saveLinks = (slug, links) => setDoc(doc(db, "workspaces", slug, "private", "links"), links);
 
 // ── your own sign-in ──
 async function reauth(current) {
@@ -258,6 +257,16 @@ export async function savePlan(slug, { status, until, locks, addons, seats }, bi
   b.set(ownDoc(slug, "access"), { status, until: Timestamp.fromMillis(until), locks, addons, seats, at: serverTimestamp() });
   b.set(ownDoc(slug, "billing"), billing);
   if (!hasConfig) b.set(ownDoc(slug, "config"), { flags: defaultFlags(), at: serverTimestamp() });
+  await b.commit();
+}
+// Where this client's app lives. Operations, TVs, the sidebar and Slack all look it up, so changing it here moves everyone.
+// newCode replaces the setup code, which cuts off every TV and sidebar still holding the old one.
+export const APP_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,200}\/exec$/;
+export async function saveApp(slug, url, code, newCode) {
+  const b = writeBatch(db), abc = "abcdefghijklmnopqrstuvwxyz0123456789", next = code && !newCode ? code : Array.from(crypto.getRandomValues(new Uint32Array(24)), n => abc[n % 36]).join("");
+  if (code && next !== code) b.delete(doc(db, "routes", code));
+  b.set(doc(db, "routes", next), { ws: slug, url, at: serverTimestamp() });
+  b.set(ownDoc(slug, "links"), { ops: url + "?page=operations", display: location.origin + "/tv?k=" + next, panel: "", code: next });
   await b.commit();
 }
 export const saveStaffNotes = (slug, d) => setDoc(ownDoc(slug, "staff"), d);

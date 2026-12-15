@@ -93,7 +93,7 @@ function render(u) {
   $("leaveBox").hidden = admin || !!me.staff;
   $("delSub").textContent = admin && !me.staff ? "Make someone else an admin first (Team tab), or message us. Admins can't delete their account while they're the company's admin." : "Removes your sign-in for good. Your company's Dialboard keeps running.";
   $("delForm").hidden = admin && !me.staff;
-  if (admin) { const f = $("setForm"); f.name.value = ws.name; f.ops.value = links.ops || ""; f.display.value = links.display || ""; f.panel.value = links.panel || ""; }
+  if (admin) { const f = $("setForm"); f.name.value = ws.name; }
   $("loading").hidden = true; $("main").hidden = false;
   showTab();
 }
@@ -309,13 +309,11 @@ $("notForm").addEventListener("submit", async e => {
 // ── settings ──
 $("setForm").addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target, b = f.querySelector("button"); $("setErr").textContent = "";
-  const name = f.name.value.trim(), next = { ops: f.ops.value.trim(), display: f.display.value.trim(), panel: f.panel.value.trim() };
+  const name = f.name.value.trim();
   if (name.length < 2) return $("setErr").textContent = "Add your company name.";
-  for (const k in next) if (next[k] && !httpsOnly(next[k])) return $("setErr").textContent = "Links must start with https://";
   b.disabled = true;
   try {
     if (name !== ws.name) { await fb.saveName(slug, name); ws.name = name; }
-    if (next.ops !== (links.ops || "") || next.display !== (links.display || "") || next.panel !== (links.panel || "")) { await fb.saveLinks(slug, next); links = next; }
     render(fb.currentUser()); toast("Saved");
   } catch (x) { $("setErr").textContent = fb.nice(x); }
   finally { b.disabled = false; }

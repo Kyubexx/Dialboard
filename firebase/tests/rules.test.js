@@ -38,7 +38,7 @@ beforeEach(async () => {
   await env.clearFirestore();
   await assertSucceeds(create(as("maya"), "maya", people.maya.email, "callcenter15"));
   await assertSucceeds(updateDoc(doc(as("staff"), "workspaces/callcenter15"), { approved: true }));
-  await assertSucceeds(setDoc(doc(as("maya"), "workspaces/callcenter15/private/links"), { ops: "https://script.google.com/a/exec", display: "", panel: "" }));
+  await assertSucceeds(setDoc(doc(as("staff"), "workspaces/callcenter15/private/links"), { ops: "https://script.google.com/a/exec", display: "", panel: "" }));
 });
 
 // ── creating a workspace ──
@@ -152,7 +152,7 @@ test("an admin can't change or delete their own record (no locking the company o
   await assertFails(deleteDoc(doc(as("maya"), "workspaces/callcenter15/members/maya")));
 });
 test("links must be https web addresses", async () => {
-  const db = as("maya");
+  const db = as("staff");
   await assertFails(setDoc(doc(db, "workspaces/callcenter15/private/links"), { ops: "javascript:alert(1)", display: "", panel: "" }));
   await assertFails(setDoc(doc(db, "workspaces/callcenter15/private/links"), { ops: "http://plain.example", display: "", panel: "" }));
   await assertFails(setDoc(doc(db, "workspaces/callcenter15/private/links"), { ops: "https://ok.example", extra: "x" }));
@@ -271,4 +271,14 @@ test("a pass stops working the moment anything changes", async () => {
 });
 test("the lead tracker can check who's staff, and only staff pass", async () => {
   await assertSucceeds(getDoc(doc(as("staff"), "staffcheck/me"))); await assertFails(getDoc(doc(as("maya"), "staffcheck/me"))); await assertFails(getDoc(doc(as("staff", false), "staffcheck/me")));
+});
+
+test("only staff say where a workspace's app lives; whoever holds the setup code can look it up", async () => {
+  const code = "k".repeat(24), url = "https://script.google.com/macros/s/" + "A".repeat(40) + "/exec", r = (who, x = {}, c = code) => setDoc(doc(as(who), "routes", c), { ws: "callcenter15", url, at: serverTimestamp(), ...x });
+  await assertFails(r("maya")); await assertFails(r("staff", {}, "short")); await assertFails(r("staff", { extra: 1 }));
+  for (const bad of ["https://evil.example/exec", "https://script.google.com.evil.example/macros/s/" + "A".repeat(40) + "/exec", url + "?x=1", "javascript:alert(1)"]) await assertFails(r("staff", { url: bad }));
+  await assertSucceeds(r("staff")); await assertSucceeds(getDoc(doc(anon(), "routes", code))); await assertFails(getDocs(collection(anon(), "routes")));
+  await assertFails(updateDoc(doc(as("maya"), "routes", code), { url: url.replace("AAA", "BBB") })); await assertSucceeds(r("staff", { url: url.replace("AAA", "BBB") }));
+  await assertFails(deleteDoc(doc(as("maya"), "routes", code))); await assertSucceeds(deleteDoc(doc(as("staff"), "routes", code)));
+  await assertFails(setDoc(doc(as("maya"), "workspaces/callcenter15/private/links"), { ops: "https://ok.example/exec", display: "", panel: "" }));
 });

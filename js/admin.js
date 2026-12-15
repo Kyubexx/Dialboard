@@ -43,7 +43,7 @@ function state(w) {
 }
 const LABEL = { waiting: ["Wants approval", "s-past_due"], setup: ["Needs a plan", "s-past_due"], paid: ["Paid", "s-active"], trial: ["Trial", "s-trial"], past_due: ["Payment due", "s-past_due"], ended: ["Trial ended", "s-canceled"], canceled: ["Canceled", "s-canceled"] };
 const pill = w => { const [t, c] = LABEL[state(w)]; return `<span class="pill big ${c}">${t}${state(w) === "trial" ? " · " + Math.max(1, Math.ceil((until(w) - Date.now()) / DAY)) + "d left" : ""}</span>`; };
-const linksN = w => ["ops", "display", "panel"].filter(k => w.links[k]).length;
+const linksN = w => (w.links.code ? 1 : 0);
 const admins = w => w.members.filter(m => m.role === "admin" && m.status === "active");
 
 // ── overview ──
@@ -60,7 +60,7 @@ function paint() {
     const s = state(w), go = `<a class="chip" style="text-decoration:none" href="#${esc(w.slug)}">Open</a>`;
     if (s === "waiting") need.push(`<div><span><b>${esc(w.name)}</b> is waiting for approval</span>${go}</div>`);
     else if (s === "setup") need.push(`<div><span><b>${esc(w.name)}</b> needs a trial or plan</span>${go}</div>`);
-    else if (["trial", "paid"].includes(s) && !w.links.ops) need.push(`<div><span><b>${esc(w.name)}</b> has no Operations link yet</span>${go}</div>`);
+    else if (["trial", "paid"].includes(s) && !w.links.ops) need.push(`<div><span><b>${esc(w.name)}</b> has no app address yet</span>${go}</div>`);
     else if (soon.includes(w)) need.push(`<div><span><b>${esc(w.name)}</b>'s trial ends ${day(until(w))}</span>${go}</div>`);
     else if (s === "past_due" || s === "ended") need.push(`<div><span><b>${esc(w.name)}</b>: ${LABEL[s][0].toLowerCase()}</span>${go}</div>`);
   });
@@ -77,19 +77,24 @@ function paint() {
   $("features").innerHTML = bars(FLAGS.map(x => [x.name, eff.filter(e => e[x.id]).length]).sort((a, b) => b[1] - a[1]).slice(0, 8), "No live workspaces yet.");
   $("sources").innerHTML = bars(Object.entries(count(L.map(l => l.source.startsWith("Support:") ? "Support message" : l.source || "Unknown"))).sort((a, b) => b[1] - a[1]).slice(0, 8), LEADS ? "No leads yet." : "Connect your lead list to see this.");
   $("traffic").innerHTML = CFG.cloudflareAnalytics ? 'Visits, pages and countries are in <a class="link" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener">Cloudflare Web Analytics ↗</a>' : "Add a Cloudflare Web Analytics token to js/config.js to start counting visits. It's free and uses no cookies.";
-  $("wsRows").innerHTML = WS.map(w => `<tr><td><a class="link" href="#${esc(w.slug)}">${esc(w.name)}</a></td><td>${esc(fb.address(w.slug))}</td><td>${pill(w)}</td><td>${w.members.filter(m => m.status === "active").length}</td><td>${linksN(w)} of 3 links</td><td>${w.createdAt ? day(w.createdAt.seconds * 1000) : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="hint">No workspaces yet.</td></tr>';
+  $("wsRows").innerHTML = WS.map(w => `<tr><td><a class="link" href="#${esc(w.slug)}">${esc(w.name)}</a></td><td>${esc(fb.address(w.slug))}</td><td>${pill(w)}</td><td>${w.members.filter(m => m.status === "active").length}</td><td>${linksN(w) ? "App linked" : "No app yet"}</td><td>${w.createdAt ? day(w.createdAt.seconds * 1000) : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="hint">No workspaces yet.</td></tr>';
   const opts = [["all", "Every live workspace"], ["trial", "Everyone on a trial"], ["paid", "Every paying customer"]].concat(WS.map(w => ["w:" + w.slug, w.name])); const cur = $("msgTo").value;
   $("msgTo").innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); if (cur) $("msgTo").value = cur; msgCount();
 }
 
 // ── one workspace ──
-const STEPS = ["Sheet and Apps Script made", "Script properties set, setup run", "Web app deployed", "Links pasted", "Signed in once to switch it on", "TVs approved", "Sidebar sent", "Walked them through it"];
+const STEPS = ["Sheet and Apps Script made", "Script properties set, setup run", "Web app deployed", "App address saved here", "Signed in once to switch it on", "TVs approved", "Sidebar sent", "Walked them through it"];
 function drawOne(w) {
   const a = w.access || { status: "trial", locks: {}, addons: [], seats: w.onboarding ? ({ 1: 1, 2: 2, "3+": 3 })[w.onboarding.answers.hosts] || 1 : 1 }, b = w.billing || {}, st = w.staff || {}, end = until(w) || Date.now() + ((CFG.billing || {}).trialDays || 7) * DAY;
   const ans = w.onboarding && w.onboarding.answers, sel = (v, o) => o.map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${l}</option>`).join("");
   $("wsOne").innerHTML = `<div class="ph"><div><h2>${esc(w.name)} ${pill(w)}</h2><p class="sub">${esc(fb.address(w.slug))} · ${esc(w.domain)} · ${esc(w.size || "?")} reps · ${admins(w).map(m => esc(m.email)).join(", ")}</p></div>
-      <div class="row-btns" style="margin:0">${w.approved ? "" : '<button class="chip go" type="button" data-do="approve">Approve and start trial</button>'}<a class="chip" style="text-decoration:none" href="/${esc(w.slug)}#settings">Links and settings</a><button class="chip" type="button" data-do="mail">Email their admins</button></div></div>
-    <form id="planForm" novalidate><h3 class="h3">Plan & access</h3><div class="grid2">
+      <div class="row-btns" style="margin:0">${w.approved ? "" : '<button class="chip go" type="button" data-do="approve">Approve and start trial</button>'}<a class="chip" style="text-decoration:none" href="/${esc(w.slug)}#settings">Their settings</a><button class="chip" type="button" data-do="mail">Email their admins</button></div></div>
+    <form id="appForm" novalidate><h3 class="h3">App address</h3>
+      <p class="hint" style="margin-bottom:10px">Their Apps Script web app. Change it here and everything follows: Operations at the next sign-in, TVs and sidebars within 15 minutes.</p>
+      <div class="inv"><input class="inp" name="url" aria-label="App address" placeholder="https://script.google.com/macros/s/…/exec" value="${esc((w.links.ops || "").split("?")[0])}"><button class="btn b-ink" type="submit">Save address</button></div>
+      <div class="err" id="appErr" style="margin-top:8px"></div>
+      ${w.links.code ? `<div class="lk"><b>📺 TV link</b><code>${esc(w.links.display)}</code><button class="chip" type="button" data-copy="${esc(w.links.display)}">Copy</button></div><div class="lk"><b>🔑 Setup code</b><code>${esc(w.links.code)}</code><button class="chip" type="button" data-copy="${esc(w.links.code)}">Copy</button><button class="chip warn" type="button" data-do="recode">New code</button></div>` : ""}</form>
+    <form id="planForm" novalidate style="margin-top:26px"><h3 class="h3">Plan & access</h3><div class="grid2">
       <label class="field">Status<select class="inp" name="status">${sel(a.status, [["trial", "Free trial"], ["active", "Paid"], ["past_due", "Payment due (works until the date)"], ["canceled", "Canceled (off now)"]])}</select></label>
       <label class="field">Trial or grace period ends<input class="inp" type="date" name="until" value="${iso(end)}"></label>
       <label class="field">Host seats: people in Operations at once<input class="inp" type="number" name="seats" min="1" max="50" value="${a.seats}"></label>
@@ -109,7 +114,9 @@ function drawOne(w) {
 const cur = () => WS.find(w => w.slug === $("wsOne").dataset.slug);
 async function refresh(slug) { WS = await fb.allWorkspaces(); WS.sort((a, b) => ((b.createdAt || {}).seconds || 0) - ((a.createdAt || {}).seconds || 0)); paint(); const w = WS.find(x => x.slug === slug); if (w) drawOne(w); syncNotices(); }
 $("wsOne").addEventListener("click", async e => {
+  const cp = e.target.closest("[data-copy]"); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast("Copied"); } catch (x) { toast("Couldn't copy. Select it and copy by hand."); } return; }
   const b = e.target.closest("[data-do]"), w = cur(); if (!b || !w) return;
+  if (b.dataset.do === "recode") return dialog("<h2>Make a new setup code?</h2><p class=\"sub\">Every TV and sidebar using the old code stops working until you give it the new one. Use this if the code got out.</p>", "Make a new code", async () => { await fb.saveApp(w.slug, w.links.ops.split("?")[0], w.links.code, true); await refresh(w.slug); toast("New code ready"); });
   if (b.dataset.do === "mail") { $("msgTo").value = "w:" + w.slug; $("msgForm").kind.value = "notice"; location.hash = "messages"; return msgCount(); }
   b.disabled = true;
   try {
@@ -124,7 +131,13 @@ $("wsOne").addEventListener("click", async e => {
 const saveStaff = w => { const steps = {}; $("wsOne").querySelectorAll("[data-step]").forEach(i => { if (i.checked) steps[i.dataset.step] = true; }); w.staff = { notes: $("wsNotes").value.slice(0, 4000), steps }; return fb.saveStaffNotes(w.slug, w.staff); };
 $("wsOne").addEventListener("change", e => { if (e.target.dataset.step) saveStaff(cur()).catch(x => toast(fb.nice(x))); });
 $("wsOne").addEventListener("submit", async e => {
-  e.preventDefault(); const f = e.target, w = cur(), b = f.querySelector("[type=submit]"); $("planErr").textContent = "";
+  e.preventDefault(); const f = e.target, w = cur(), b = f.querySelector("[type=submit]");
+  if (f.id === "appForm") {
+    const url = f.url.value.trim().split("?")[0]; $("appErr").textContent = "";
+    if (!fb.APP_URL.test(url)) return $("appErr").textContent = "Paste the web app address from Deploy > Manage deployments. It ends in /exec.";
+    b.disabled = true; try { await fb.saveApp(w.slug, url, w.links.code); await refresh(w.slug); toast("Saved. Everything will move over."); } catch (x) { $("appErr").textContent = fb.nice(x); } finally { b.disabled = false; } return;
+  }
+  $("planErr").textContent = "";
   const locks = {}; f.querySelectorAll("[data-f]").forEach(s => { if (s.value !== "undefined") locks[s.dataset.f] = s.value === "true"; });
   const payLink = f.payLink.value.trim(), [y, m, d] = f.until.value.split("-").map(Number), was = state(w);
   if (payLink && !/^https:\/\/[^\s"<>]+$/.test(payLink)) return $("planErr").textContent = "The payment link must start with https://";
