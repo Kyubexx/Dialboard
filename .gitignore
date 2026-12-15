@@ -4,3 +4,4 @@ Thumbs.db
 .clasprc.json
 node_modules/
 *.log
+package-lock.json
