@@ -185,7 +185,7 @@ $("v-questions").addEventListener("submit", e => {
   if (!v.length) return err("questions", "Pick an answer to continue.");
   Q.a[q.id] = q.multi ? v : v[0]; err("questions", "");
   if (Q.i < QUESTIONS.length - 1) { Q.i++; drawQ(); $("qText").focus(); return; }
-  run($("qNext"), async () => { try { await fb.saveAnswers(Q.slug, Q.a); go(Q.slug); } catch (x) { err("questions", fb.nice(x)); } });
+  run($("qNext"), async () => { try { await fb.saveAnswers(Q.slug, Q.a); go(Q.slug); } catch (x) { if (x.code === "permission-denied") return go(Q.slug); err("questions", fb.nice(x)); } });   // the answers are a nice-to-have: never trap someone here
 });
 
 // ── join / invite / pending ──
