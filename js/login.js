@@ -1,10 +1,17 @@
 // Sign-in page: sign in, create an account, confirm the email, then send people to their company's Dialboard.
 import * as fb from "./fb.js";
+import { QUESTIONS } from "./flags.js";
 
 const $ = id => document.getElementById(id);
-const views = ["signin", "signup", "reset", "verify", "setup", "join", "invite", "pending", "personal", "wait"];
+const views = ["signin", "signup", "reset", "verify", "setup", "join", "invite", "pending", "questions", "wait"];
 let route = null, busy = false;
-const next = new URLSearchParams(location.search).get("next") || "";
+const params = new URLSearchParams(location.search), next = params.get("next") || "";
+// "Claim this page" on an address nobody has yet: remember it until they get to pick their address
+const store = { get: k => { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+if (fb.okSlug(params.get("claim") || "")) store.set("claim", params.get("claim"));
+const claim = store.get("claim");
+if (claim) document.getElementById("claimLead").textContent = `Create your account to claim ${fb.address(claim)}. We'll send a link to confirm your email.`;
+document.querySelectorAll("[data-google],[data-google-or]").forEach(e => { e.hidden = !fb.googleOn; });
 
 function show(name) {
   views.forEach(v => $("v-" + v).hidden = v !== name);
@@ -18,7 +25,8 @@ async function run(btn, fn) {
   if (busy) return; busy = true; const label = btn.textContent; btn.disabled = true; btn.textContent = "One moment…";
   try { await fn(); } finally { busy = false; btn.disabled = false; btn.textContent = label; }
 }
-function go(slug) { location.href = (next && next.startsWith("/" + slug) ? next : "/" + slug); }
+const ssoNext = /^\/sso\?w=[a-z0-9-]+(&to=sidebar)?$/.test(next) ? next : "";   // came here on the way into Operations
+function go(slug) { location.href = ssoNext || (next === "/" + slug || next.startsWith("/" + slug + "#") ? next : "/" + slug); }
 
 // ── after sign-in: decide where this person goes ──
 async function land() {
@@ -28,14 +36,15 @@ async function land() {
   show("wait");
   try { route = await fb.whereTo(); } catch (e) { show("signin"); return err("signin", fb.nice(e)); }
   if (route.kind === "home") return go(route.slug);
-  if (fb.isStaff(u)) { location.href = next || "/admin"; return; }   // Dialboard staff go to the all-companies list
+  if (fb.isStaff(u)) { location.href = ssoNext || "/admin"; return; }   // Dialboard staff go to the all-companies list
   if (route.kind === "pending") { $("pName").textContent = route.name; return show("pending"); }
-  if (route.kind === "invite") { $("iName").textContent = "getdialboard.com/" + route.slug; return show("invite"); }
+  if (route.kind === "invite") { $("iName").textContent = fb.address(route.slug); return show("invite"); }
   if (route.kind === "join") { $("jName").textContent = route.name; return show("join"); }
-  if (route.kind === "personal") return show("personal");
-  $("sDomain").textContent = fb.domainOf(u.email);
+  const mine = fb.isPersonal(u.email);
+  $("sLead").textContent = mine ? "You'll be its admin, and you can invite your team next." : `You're the first one here from ${fb.domainOf(u.email)}. You'll be its admin.`;
   const f = $("v-setup");
-  if (!f.company.value) { const guess = fb.domainOf(u.email).split(".")[0]; f.company.value = guess.charAt(0).toUpperCase() + guess.slice(1); }
+  if (!f.company.value && !mine) { const guess = fb.domainOf(u.email).split(".")[0]; f.company.value = guess.charAt(0).toUpperCase() + guess.slice(1); }
+  if (claim && !f.slug.value) { f.slug.value = claim; slugEdited = true; }
   if (!f.slug.value) f.slug.value = fb.toSlug(f.company.value); checkSlug();
   show("setup");
 }
@@ -64,6 +73,10 @@ $("v-signin").addEventListener("submit", e => {
   });
 });
 
+document.querySelectorAll("[data-google]").forEach(b => b.addEventListener("click", () => {
+  const v = b.closest(".view").id.slice(2); run(b, async () => { try { await fb.signInGoogle(); await land(); } catch (x) { err(v, fb.nice(x)); } });
+}));
+
 // ── create account ──
 const pwScore = p => { let s = 0; if (p.length >= 10) s++; if (p.length >= 14) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++; return p.length < 10 ? Math.min(s, 1) : s; };
 $("v-signup").pass.addEventListener("input", e => {
@@ -75,12 +88,11 @@ $("v-signup").pass.addEventListener("input", e => {
 $("v-signup").addEventListener("submit", e => {
   e.preventDefault(); const f = e.target, b = f.querySelector("[type=submit]");
   if (f.name.value.trim().length < 2) return err("signup", "Add your name.");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(f.email.value.trim())) return err("signup", "That email doesn't look right.");
-  if (!fb.isWorkEmail(f.email.value)) return err("signup", "Use your company email, not a personal one like Gmail or Outlook.");
   if (f.pass.value.length < 10) return err("signup", "Pick a password of at least 10 characters.");
   if (pwScore(f.pass.value) < 2) return err("signup", "Make your password a little stronger: mix in numbers or capitals.");
   if (!f.agree.checked) return err("signup", "Please agree to the Terms of Service and Privacy Policy.");
   run(b, async () => {
+    const bad = await fb.emailProblem(f.email.value); if (bad) return err("signup", bad);
     try { const u = await fb.signUp(f.name.value, f.email.value, f.pass.value); f.pass.value = ""; $("vEmail").textContent = u.email; show("verify"); }
     catch (x) { err("signup", fb.nice(x)); }
   });
@@ -129,7 +141,7 @@ function checkSlug() {
     try {
       const taken = await fb.slugTaken(s);
       if (f.slug.value !== s) return;
-      slugOk = !taken; t.textContent = taken ? "Taken. Try another." : "✓ getdialboard.com/" + s + " is yours"; t.style.color = taken ? "#d1243b" : "#2f7d00";
+      slugOk = !taken; t.textContent = taken ? "Taken. Try another." : "✓ " + fb.address(s) + " is yours"; t.style.color = taken ? "#d1243b" : "#2f7d00";
     } catch (e) { t.textContent = "Couldn't check that address."; }
   }, 350);
 }
@@ -145,8 +157,8 @@ $("v-setup").addEventListener("submit", e => {
     try {
       await fb.createWorkspace({ name, slug, size: f.size.value });
       await fb.tellLeads({ name: u.displayName || u.email, company: name, email: u.email, phone: f.phone.value, size: f.size.value,
-        message: "Requested a Dialboard: getdialboard.com/" + slug + ". Approve it at getdialboard.com/admin", source: "Workspace request" });
-      go(slug);
+        message: "Requested a Dialboard: " + fb.address(slug) + ". Approve it at getdialboard.com/admin", source: "Workspace request" });
+      store.set("claim", ""); ask(slug);
     } catch (x) {
       if (x.code === "permission-denied") { err("setup", "Someone just took that address, or your company already has a Dialboard. Refresh and try again."); }
       else err("setup", fb.nice(x));
@@ -154,11 +166,33 @@ $("v-setup").addEventListener("submit", e => {
   });
 });
 
+// ── a few questions ──
+const Q = { slug: "", i: 0, a: {} };
+function ask(slug) { Q.slug = slug; Q.i = 0; Q.a = {}; history.replaceState(null, "", "/login"); drawQ(); show("questions"); }
+function drawQ() {
+  const q = QUESTIONS[Q.i], have = [].concat(Q.a[q.id] || []);
+  $("qText").textContent = q.q; $("qHint").textContent = q.multi ? "Pick as many as you like." : "";
+  $("qBar").style.width = (Q.i + 1) / QUESTIONS.length * 100 + "%"; $("qBar").parentElement.setAttribute("aria-valuenow", Q.i + 1); $("qBar").parentElement.setAttribute("aria-valuemax", QUESTIONS.length);
+  $("qOpts").replaceChildren(...q.a.map(([v, label]) => {
+    const l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span");
+    i.type = q.multi ? "checkbox" : "radio"; i.name = "q"; i.value = v; i.checked = have.includes(v); s.textContent = label; l.append(i, s); return l;
+  }));
+  $("qBack").hidden = !Q.i; $("qNext").textContent = Q.i === QUESTIONS.length - 1 ? "Finish" : "Next";
+}
+$("qBack").addEventListener("click", () => { Q.i--; drawQ(); $("qText").focus(); });
+$("v-questions").addEventListener("submit", e => {
+  e.preventDefault(); const q = QUESTIONS[Q.i], v = [...$("qOpts").querySelectorAll("input:checked")].map(i => i.value);
+  if (!v.length) return err("questions", "Pick an answer to continue.");
+  Q.a[q.id] = q.multi ? v : v[0]; err("questions", "");
+  if (Q.i < QUESTIONS.length - 1) { Q.i++; drawQ(); $("qText").focus(); return; }
+  run($("qNext"), async () => { try { await fb.saveAnswers(Q.slug, Q.a); go(Q.slug); } catch (x) { err("questions", fb.nice(x)); } });
+});
+
 // ── join / invite / pending ──
 $("askJoin").addEventListener("click", e => run(e.target, async () => {
   try { await fb.requestJoin(route.slug); $("pName").textContent = route.name; show("pending"); } catch (x) { err("join", fb.nice(x)); }
 }));
 $("accept").addEventListener("click", e => run(e.target, async () => {
-  try { await fb.acceptInvite(route.slug); go(route.slug); } catch (x) { err("invite", fb.nice(x)); }
+  try { await fb.acceptInvite(route.slug, route.perms); go(route.slug); } catch (x) { err("invite", fb.nice(x)); }
 }));
 $("recheck").addEventListener("click", e => run(e.target, land));

@@ -4,12 +4,18 @@ rules_version = '2';
 //
 // Layout:
 //   slugs/{slug}                         taken addresses (no data)
-//   domains/{domain}                     { slug }  which workspace owns an email domain
-//   invites/{email}                      { slug, invitedBy, at }
+//   domains/{domain or email}            { slug }  which workspace a company domain (or one personal address) set up
+//   invites/{email}                      { slug, invitedBy, at, perms }
 //   users/{uid}                          { workspace }  where to send someone after login
 //   workspaces/{slug}                    { name, domain, createdBy, createdAt, size }
-//   workspaces/{slug}/members/{uid}      { email, name, role: admin|member, status: active|pending, at }
+//   workspaces/{slug}/members/{uid}      { email, name, role: admin|member, status: active|pending, at, perms, notify }
 //   workspaces/{slug}/private/links      { ops, display, panel }  only active members can read
+//   workspaces/{slug}/private/config     { flags, at }            what the workspace's admins switched on
+//   workspaces/{slug}/private/access     { status, until, locks, addons, seats, at }  set by Dialboard staff only
+//   workspaces/{slug}/private/onboarding { answers, at }          sign-up questions
+//   workspaces/{slug}/private/billing    { plan, price, ... }     set by Dialboard staff only
+//   workspaces/{slug}/private/staff      { notes, steps }         Dialboard staff only
+//   grants/{random id}                   a short pass that lets one person into their Operations (see /sso)
 
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -26,19 +32,33 @@ service cloud.firestore {
       return verified() && myEmail() in ['hello@getdialboard.com'];
     }
 
-    function freeDomain(d) {
+    // Shared providers: anyone can have an address there, so nobody can claim the whole domain.
+    function sharedDomain(d) {
       return d in ['gmail.com', 'googlemail.com', 'yahoo.com', 'ymail.com', 'rocketmail.com', 'outlook.com',
         'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me',
         'protonmail.com', 'pm.me', 'gmx.com', 'gmx.us', 'mail.com', 'yandex.com', 'zoho.com', 'zohomail.com',
         'tutanota.com', 'fastmail.com', 'hey.com', 'comcast.net', 'att.net', 'verizon.net', 'sbcglobal.net',
         'bellsouth.net', 'cox.net', 'charter.net', 'earthlink.net', 'duck.com'];
     }
+    // Throwaway inboxes. The sign-up form checks a much longer list; these are the common ones, enforced here too.
+    function disposable(d) {
+      return d in ['mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.info',
+        'guerrillamailblock.com', 'sharklasers.com', 'grr.la', '10minutemail.com', 'temp-mail.org', 'tempmail.com',
+        'yopmail.com', 'trashmail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'throwawaymail.com',
+        'fakeinbox.com', 'mailnesia.com', 'mintemail.com', 'moakt.com', 'tempail.com', 'emailondeck.com', 'mohmal.com',
+        'burnermail.io', 'mytemp.email', 'tempmailo.com', '1secmail.com', 'inboxkitten.com', 'mailcatch.com', 'tempr.email',
+        'discard.email', 'discardmail.com', 'spam4.me', 'mailsac.com', 'harakirimail.com', 'tempinbox.com'];
+    }
+    // A company address claims its domain (one workspace per company). A personal address claims only itself.
+    function claimKey() { return sharedDomain(myDomain()) ? myEmail() : myDomain(); }
 
     function okSlug(s) {
       return s.matches('^[a-z0-9]([a-z0-9-]{1,28})[a-z0-9]$')
         && !(s in ['login', 'signup', 'app', 'admin', 'api', 'assets', 'css', 'js', 'www', 'help', 'support',
           'about', 'pricing', 'terms', 'privacy', 'security', 'blog', 'docs', 'status', 'dashboard',
-          'settings', 'account', 'index', 'firebase', 'apps-script', 'dialboard', 'getdialboard']);
+          'settings', 'account', 'index', 'firebase', 'apps-script', 'dialboard', 'getdialboard',
+          'sso', 'eula', 'unclaimed', 'legal', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'slack', 'floor', 'downloads',
+          'staging', 'dev', 'test', 'demo', 'billing', 'team', 'crm']);
     }
 
     function memberDoc(ws) { return /databases/$(db)/documents/workspaces/$(ws)/members/$(request.auth.uid); }
@@ -48,15 +68,28 @@ service cloud.firestore {
     function isAdmin(ws) {
       return isMember(ws) && get(memberDoc(ws)).data.role == 'admin';
     }
+    function memberPerms(ws) { return get(memberDoc(ws)).data.get('perms', {}); }
+    function okPerms(p) { return p is map && p.size() <= 40; }
     function shortStr(v, max) { return v is string && v.size() <= max; }
+    // how someone wants to hear from us; texts only ever go to a number they typed in themselves
+    function okNotify(n) {
+      return n is map && n.keys().hasOnly(['email', 'sms', 'phone'])
+        && n.get('email', true) is bool && n.get('sms', false) is bool && shortStr(n.get('phone', ''), 30);
+    }
     // an optional field that, when filled in, must be an https web address
     function okLink(data, k) {
       return !(k in data) || data[k] == '' || (shortStr(data[k], 400) && data[k].matches('^https://[^\\s"<>]+$'));
     }
 
-    // ── taken addresses: any verified user may check one, created only with its workspace ──
+    // Workspace access: paid, or still inside its trial or grace period.
+    function accessOk(a) {
+      return a.status == 'active' || (a.status in ['trial', 'past_due'] && a.until > request.time);
+    }
+
+    // ── taken addresses: anyone may check whether one address is taken (it holds no data and can't be listed),
+    //    so an unclaimed address can show "claim this page". Created only together with its workspace ──
     match /slugs/{slug} {
-      allow get: if verified();
+      allow get: if true;
       allow create: if verified() && okSlug(slug)
         && request.resource.data.keys().hasOnly(['at'])
         && request.resource.data.at == request.time
@@ -67,8 +100,8 @@ service cloud.firestore {
 
     // ── one workspace per company email domain ──
     match /domains/{domain} {
-      allow get: if (verified() && domain == myDomain()) || platformAdmin();
-      allow create: if verified() && domain == myDomain() && !freeDomain(domain)
+      allow get: if (verified() && domain in [myDomain(), myEmail()]) || platformAdmin();
+      allow create: if verified() && domain == claimKey() && !disposable(myDomain())
         && request.resource.data.keys().hasOnly(['slug'])
         && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.slug)).data.createdBy == request.auth.uid
         && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.slug)).data.domain == domain;
@@ -81,7 +114,8 @@ service cloud.firestore {
         || (resource != null && isAdmin(resource.data.slug));
       allow list: if platformAdmin() || isAdmin(resource.data.slug);
       allow create: if email == email.lower() && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
-        && request.resource.data.keys().hasOnly(['slug', 'invitedBy', 'at'])
+        && request.resource.data.keys().hasOnly(['slug', 'invitedBy', 'at', 'perms'])
+        && okPerms(request.resource.data.get('perms', {}))
         && request.resource.data.invitedBy == request.auth.uid
         && request.resource.data.at == request.time
         && (isAdmin(request.resource.data.slug) || platformAdmin());
@@ -105,18 +139,18 @@ service cloud.firestore {
         || (verified() && resource.data.domain == myDomain());
       allow list: if platformAdmin();
 
-      allow create: if verified() && okSlug(ws) && !freeDomain(myDomain())
+      allow create: if verified() && okSlug(ws) && !disposable(myDomain())
         && request.resource.data.keys().hasOnly(['name', 'domain', 'createdBy', 'createdAt', 'size', 'approved'])
         && request.resource.data.approved == false          // every new company waits for Dialboard staff
         && shortStr(request.resource.data.name, 80) && request.resource.data.name.size() > 1
-        && request.resource.data.domain == myDomain()
+        && request.resource.data.domain == claimKey()
         && request.resource.data.createdBy == request.auth.uid
         && shortStr(request.resource.data.size, 20)
         && request.resource.data.createdAt == request.time
         // the same batch must also reserve the address
         && existsAfter(/databases/$(db)/documents/slugs/$(ws))
         // the same batch must also claim the domain and add the creator as admin
-        && getAfter(/databases/$(db)/documents/domains/$(myDomain())).data.slug == ws
+        && getAfter(/databases/$(db)/documents/domains/$(claimKey())).data.slug == ws
         && getAfter(/databases/$(db)/documents/workspaces/$(ws)/members/$(request.auth.uid)).data.role == 'admin';
 
       allow update: if ((isAdmin(ws) || platformAdmin())
@@ -135,30 +169,35 @@ service cloud.firestore {
         // 2) someone from the company's email domain asking to join (pending until approved)
         // 3) someone with an invite to this workspace
         allow create: if verified() && uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'status', 'at'])
+          && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'status', 'at', 'perms'])
           && request.resource.data.email == myEmail()
           && shortStr(request.resource.data.name, 80)
           && request.resource.data.at == request.time
           && (
             (!exists(/databases/$(db)/documents/workspaces/$(ws))
               && getAfter(/databases/$(db)/documents/workspaces/$(ws)).data.createdBy == request.auth.uid
-              && request.resource.data.role == 'admin' && request.resource.data.status == 'active')
+              && request.resource.data.role == 'admin' && request.resource.data.status == 'active'
+              && !('perms' in request.resource.data))
             || (get(/databases/$(db)/documents/workspaces/$(ws)).data.domain == myDomain()
-              && request.resource.data.role == 'member' && request.resource.data.status == 'pending')
+              && request.resource.data.role == 'member' && request.resource.data.status == 'pending'
+              && !('perms' in request.resource.data))
             || (exists(/databases/$(db)/documents/invites/$(myEmail()))
               && get(/databases/$(db)/documents/invites/$(myEmail())).data.slug == ws
-              && request.resource.data.role == 'member' && request.resource.data.status == 'active')
+              && request.resource.data.role == 'member' && request.resource.data.status == 'active'
+              // exactly the permissions the admin picked when inviting them
+              && request.resource.data.get('perms', {}) == get(/databases/$(db)/documents/invites/$(myEmail())).data.get('perms', {}))
           );
 
         // admins approve people and change roles, but never their own record;
         // everyone can change the name on their own record
         allow update: if ((isAdmin(ws) || platformAdmin()) && uid != request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status', 'perms'])
             && request.resource.data.role in ['admin', 'member']
-            && request.resource.data.status in ['active', 'pending'])
+            && request.resource.data.status in ['active', 'pending']
+            && okPerms(request.resource.data.get('perms', {})))
           || (verified() && uid == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
-            && shortStr(request.resource.data.name, 80));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'notify'])
+            && shortStr(request.resource.data.name, 80) && okNotify(request.resource.data.get('notify', {})));
 
         // admins remove others; anyone but an admin can leave
         allow delete: if ((isAdmin(ws) || platformAdmin()) && uid != request.auth.uid)
@@ -174,9 +213,9 @@ service cloud.firestore {
         allow delete: if platformAdmin();
       }
 
-      // plan and payment status: the company's admins can read it, only Dialboard staff can change it
+      // plan and payment status: the company's admins (and anyone they let) can read it, only Dialboard staff can change it
       match /private/billing {
-        allow get: if isAdmin(ws) || platformAdmin();
+        allow get: if isAdmin(ws) || platformAdmin() || (isMember(ws) && memberPerms(ws).get('billing_view', false) == true);
         allow create, update: if platformAdmin()
           && request.resource.data.keys().hasOnly(['plan', 'status', 'price', 'renews', 'payLink', 'note'])
           && (!('status' in request.resource.data) || request.resource.data.status in ['trial', 'active', 'past_due', 'canceled'])
@@ -187,6 +226,77 @@ service cloud.firestore {
           && okLink(request.resource.data, 'payLink');
         allow delete: if platformAdmin();
       }
+
+      // what the workspace's admins switched on
+      match /private/config {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create, update: if (isAdmin(ws) || platformAdmin())
+          && request.resource.data.keys().hasOnly(['flags', 'at'])
+          && request.resource.data.flags is map && request.resource.data.flags.size() <= 60
+          && request.resource.data.at == request.time;
+        allow delete: if platformAdmin();
+      }
+
+      // whether the workspace is live, until when, and what it paid for: only Dialboard staff can change it
+      match /private/access {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create, update: if platformAdmin()
+          && request.resource.data.keys().hasOnly(['status', 'until', 'locks', 'addons', 'seats', 'at'])
+          && request.resource.data.keys().hasAll(['status', 'until', 'locks', 'addons', 'seats'])
+          && request.resource.data.status in ['trial', 'active', 'past_due', 'canceled']
+          && request.resource.data.until is timestamp
+          && request.resource.data.locks is map && request.resource.data.locks.size() <= 60
+          && request.resource.data.addons is list && request.resource.data.addons.hasOnly(['android', 'extension'])
+          && request.resource.data.seats is int && request.resource.data.seats >= 1 && request.resource.data.seats <= 50;
+        allow delete: if platformAdmin();
+      }
+
+      // sign-up answers
+      match /private/onboarding {
+        allow get: if isAdmin(ws) || platformAdmin();
+        allow create, update: if (isAdmin(ws) || platformAdmin())
+          && request.resource.data.keys().hasOnly(['answers', 'at'])
+          && request.resource.data.answers is map && request.resource.data.answers.size() <= 20
+          && request.resource.data.at == request.time;
+        allow delete: if platformAdmin();
+      }
+
+      // setup checklist and notes nobody but Dialboard staff can see
+      match /private/staff {
+        allow read, write: if platformAdmin();
+      }
+    }
+
+    // ── single sign-on into Operations ──
+    // /sso creates one of these for the signed-in person and hands its id to that workspace's Operations.
+    // Every value must match the live records, so it can't be faked. Operations re-reads it every few minutes:
+    // the moment someone is removed, their permissions or the workspace's features change, or the trial ends,
+    // the read is refused and Operations signs them out. The id is 43 random characters and can't be listed.
+    match /grants/{id} {
+      function live(g) {
+        let base = /databases/$(db)/documents/workspaces/$(g.ws);
+        let m = get(/databases/$(db)/documents/workspaces/$(g.ws)/members/$(g.uid)).data;
+        let a = get(/databases/$(db)/documents/workspaces/$(g.ws)/private/access).data;
+        return m.status == 'active' && g.email == m.email && g.role == m.role && g.perms == m.get('perms', {})
+          && accessOk(a) && g.status == a.status && g.until == a.until && g.locks == a.locks
+          && g.addons == a.addons && g.seats == a.seats
+          && g.flags == get(/databases/$(db)/documents/workspaces/$(g.ws)/private/config).data.flags
+          && get(base).data.approved == true;
+      }
+      allow get: if resource != null && request.time < resource.data.at + duration.value(12, 'h') && live(resource.data);
+      allow create: if verified() && id.matches('^[A-Za-z0-9_-]{43}$')
+        && request.resource.data.keys().hasOnly(['ws', 'uid', 'email', 'name', 'role', 'perms', 'flags', 'locks', 'addons', 'seats', 'status', 'until', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.name, 80)
+        && request.resource.data.at == request.time
+        && live(request.resource.data);
+      allow delete: if resource != null;   // signing out; only someone holding the id can
+      allow list, update: if false;
+    }
+
+    // ── "is this person Dialboard staff?" The lead tracker asks with their sign-in; there is nothing here to read ──
+    match /staffcheck/{x} {
+      allow get: if platformAdmin();
     }
   }
 }

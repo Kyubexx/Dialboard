@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <script>
 // GitHub Pages shows this page for any address it doesn't have a file for.
-// getdialboard.com/<company> opens that company's Dialboard; /admin opens the staff list.
+// getdialboard.com/<company> opens that company's Dialboard (or offers the address if nobody has it).
 (function () {
   var seg = location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
-  if (seg === "admin") return location.replace("/app.html?admin=1");
   if (/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(seg)) location.replace("/app.html?w=" + encodeURIComponent(seg) + location.hash);
 })();
 </script>

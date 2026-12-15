@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-dialboard \"node --test tests/\"",
+    "test": "firebase emulators:exec --only firestore --project demo-dialboard \"node --test tests/rules.test.js\"",
     "deploy:rules": "firebase deploy --only firestore:rules"
   },
   "devDependencies": {

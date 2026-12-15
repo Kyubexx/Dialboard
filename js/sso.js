@@ -1,0 +1,37 @@
+// The step between someone's Operations (or Chrome sidebar) and their Dialboard account: /sso?w=acme
+// Shows who's signed in, then sends them back with a one-time pass. It only ever goes to the address saved for that
+// workspace, or to Dialboard's own sidebar, so another site can't ask for one.
+import * as fb from "./fb.js";
+const $ = id => document.getElementById(id), CFG = window.DIALBOARD_CONFIG || {};
+const q = new URLSearchParams(location.search), slug = String(q.get("w") || "").toLowerCase(), side = q.get("to") === "sidebar";
+const here = "/sso?w=" + encodeURIComponent(slug) + (side ? "&to=sidebar" : "");
+const login = () => location.replace("/login?next=" + encodeURIComponent(here));
+function card(title, text, showGo) { $("spin").hidden = true; $("card").hidden = false; $("title").textContent = title; $("text").textContent = text || ""; $("text").hidden = !text; $("go").hidden = !showGo; }
+
+let started = false;
+fb.onUser(async u => {
+  if (started) return; started = true;
+  if (!fb.okSlug(slug)) { $("who").hidden = $("other").hidden = true; return card("That link isn't right", "Open Operations from your Dialboard account page instead."); }
+  if (!u || !u.emailVerified) return login();
+  $("name").textContent = u.displayName || u.email.split("@")[0]; $("email").textContent = u.email; $("av").textContent = (u.displayName || u.email)[0].toUpperCase();
+  card("Continue as", "", true);
+  $("go").textContent = side ? "Sign in to the sidebar" : "Open Operations"; $("go").focus();
+});
+const WHY = {
+  "not-member": ["You're not on this team", "Ask an admin to invite the email below, or use a different account."],
+  "not-set-up": ["Almost ready", "We're still setting up this Dialboard. We'll email you when it's done."],
+  "ended": ["This Dialboard is paused", "The trial or plan has ended. An admin can sort it out on the Billing page."]
+};
+$("go").addEventListener("click", async () => {
+  $("go").disabled = true; $("err").textContent = "";
+  try {
+    const w = await fb.loadWorkspace(slug);
+    if (!w.access || w.me.staff) throw Object.assign(new Error(), { code: "not-member" });
+    let to;
+    if (side) to = new URL("https://" + CFG.extensionId + ".chromiumapp.org/");
+    else { if (!/^https:\/\//.test(w.links.ops || "")) throw Object.assign(new Error(), { code: "not-set-up" }); to = new URL(w.links.ops); }
+    to.searchParams.set("grant", await fb.makeGrant(slug));
+    location.replace(to.toString());
+  } catch (e) { $("go").disabled = false; if (WHY[e.code]) card(WHY[e.code][0], WHY[e.code][1], false); else $("err").textContent = fb.nice(e); }
+});
+$("other").addEventListener("click", () => fb.signOut().then(login));

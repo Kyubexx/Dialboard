@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, writeBatch, serverTimestamp, Timestamp } from "firebase/firestore";
 
 let env;
 const people = {
@@ -12,13 +12,15 @@ const people = {
   dev: { email: "dev@callcenter15.com" },       // invited
   rival: { email: "boss@rival.com" },           // another company
   gmail: { email: "someone@gmail.com" },        // personal email
+  gmail2: { email: "other@gmail.com" },
+  junk: { email: "x@mailinator.com" },           // throwaway inbox
   staff: { email: "hello@getdialboard.com" }    // Dialboard staff
 };
 const as = (who, verified = true) => env.authenticatedContext(who, { email: people[who].email, email_verified: verified }).firestore();
 const anon = () => env.unauthenticatedContext().firestore();
 
 async function create(db, uid, email, slug, name = "Call Center 15") {
-  const dom = email.split("@")[1], b = writeBatch(db), at = serverTimestamp();
+  const d0 = email.split("@")[1], dom = d0 === "gmail.com" ? email : d0, b = writeBatch(db), at = serverTimestamp();
   b.set(doc(db, "workspaces", slug), { name, domain: dom, createdBy: uid, createdAt: at, size: "11–25", approved: false });
   b.set(doc(db, "slugs", slug), { at });
   b.set(doc(db, "domains", dom), { slug });
@@ -41,14 +43,28 @@ beforeEach(async () => {
 
 // ── creating a workspace ──
 test("signed-out visitors can read nothing", async () => {
-  for (const p of ["workspaces/callcenter15", "workspaces/callcenter15/private/links", "workspaces/callcenter15/members/maya", "slugs/callcenter15", "domains/callcenter15.com"])
+  for (const p of ["workspaces/callcenter15", "workspaces/callcenter15/private/links", "workspaces/callcenter15/members/maya", "workspaces/callcenter15/private/config", "workspaces/callcenter15/private/access", "workspaces/callcenter15/private/onboarding", "workspaces/callcenter15/private/staff", "domains/callcenter15.com", "staffcheck/me", "users/maya"])
     await assertFails(getDoc(doc(anon(), p)));
+  await assertSucceeds(getDoc(doc(anon(), "slugs/callcenter15")));   // only whether an address is taken, for "claim this page"
+  await assertFails(getDocs(collection(anon(), "slugs")));
 });
 test("an unverified email can't create a workspace", async () => {
   await assertFails(create(as("rival", false), "rival", people.rival.email, "rivalco"));
 });
-test("a personal email can't create a workspace", async () => {
-  await assertFails(create(as("gmail"), "gmail", people.gmail.email, "mygig"));
+test("a personal email can set up one workspace, and never claims everyone at that provider", async () => {
+  const db = as("gmail"), b = writeBatch(db), at = serverTimestamp();
+  b.set(doc(db, "workspaces", "mygig"), { name: "My Gig", domain: "gmail.com", createdBy: "gmail", createdAt: at, size: "1–10", approved: false });
+  b.set(doc(db, "slugs", "mygig"), { at }); b.set(doc(db, "domains", "gmail.com"), { slug: "mygig" });
+  b.set(doc(db, "workspaces", "mygig", "members", "gmail"), { email: people.gmail.email, name: "", role: "admin", status: "active", at });
+  await assertFails(b.commit());
+  await assertSucceeds(create(as("gmail"), "gmail", people.gmail.email, "mygig"));
+  await assertFails(create(as("gmail"), "gmail", people.gmail.email, "mygig2"));
+  await assertFails(getDoc(doc(as("gmail2"), "workspaces/mygig")));
+  await assertFails(member(as("gmail2"), "mygig", "gmail2", people.gmail2.email, "member", "pending"));
+  await assertSucceeds(create(as("gmail2"), "gmail2", people.gmail2.email, "othergig"));
+});
+test("a throwaway email can't create a workspace", async () => {
+  await assertFails(create(as("junk"), "junk", people.junk.email, "junkco"));
 });
 test("a company can't get a second workspace, and addresses can't be stolen", async () => {
   await assertFails(create(as("sam"), "sam", people.sam.email, "cc15-second"));
@@ -201,4 +217,58 @@ test("a company can't create itself already approved", async () => {
   b.set(doc(db, "domains", dom), { slug: "rivalco" });
   b.set(doc(db, "workspaces", "rivalco", "members", "rival"), { email: people.rival.email, name: "", role: "admin", status: "active", at });
   await assertFails(b.commit());
+});
+
+// ── features, plan and permissions ──
+const LATER = () => Timestamp.fromMillis(Date.now() + 7 * 86400000), PAST = () => Timestamp.fromMillis(Date.now() - 1000);
+const plan = (x = {}) => ({ status: "trial", until: LATER(), locks: {}, addons: [], seats: 1, at: serverTimestamp(), ...x });
+const W = "workspaces/callcenter15/private/";
+async function live(x) { await assertSucceeds(setDoc(doc(as("staff"), W + "access"), plan(x))); await assertSucceeds(setDoc(doc(as("maya"), W + "config"), { flags: { trivia: true }, at: serverTimestamp() })); }
+async function addSam(perms) { await member(as("sam"), "callcenter15", "sam", people.sam.email, "member", "pending"); await assertSucceeds(updateDoc(doc(as("maya"), "workspaces/callcenter15/members/sam"), Object.assign({ status: "active" }, perms ? { perms } : {}))); }
+test("admins pick features; only staff set the plan, add-ons, seats and overrides", async () => {
+  await live(); await addSam();
+  await assertFails(setDoc(doc(as("sam"), W + "config"), { flags: { trivia: false }, at: serverTimestamp() }));
+  await assertFails(setDoc(doc(as("maya"), W + "access"), plan({ status: "active", seats: 9 }))); await assertFails(updateDoc(doc(as("maya"), W + "access"), { addons: ["android"] }));
+  await assertFails(setDoc(doc(as("staff"), W + "access"), plan({ status: "free" }))); await assertFails(setDoc(doc(as("staff"), W + "access"), plan({ seats: 0 }))); await assertFails(setDoc(doc(as("staff"), W + "access"), plan({ addons: ["everything"] })));
+  await assertSucceeds(getDoc(doc(as("sam"), W + "access"))); await assertFails(getDoc(doc(as("rival"), W + "access"))); await assertFails(getDoc(doc(as("rival"), W + "config")));
+});
+test("sign-up answers and staff notes stay where they should", async () => {
+  await assertSucceeds(setDoc(doc(as("maya"), W + "onboarding"), { answers: { team: "phone", goals: ["volume"] }, at: serverTimestamp() })); await addSam();
+  await assertFails(getDoc(doc(as("sam"), W + "onboarding"))); await assertSucceeds(getDoc(doc(as("staff"), W + "onboarding")));
+  await assertSucceeds(setDoc(doc(as("staff"), W + "staff"), { notes: "call Friday", steps: {} })); await assertFails(getDoc(doc(as("maya"), W + "staff")));
+});
+test("only admins set permissions, and an invite carries exactly what they picked", async () => {
+  await addSam({ sales_view: true }); await assertFails(updateDoc(doc(as("sam"), "workspaces/callcenter15/members/sam"), { perms: { sales_view: true, settings_edit: true } }));
+  await assertFails(updateDoc(doc(as("maya"), "workspaces/callcenter15/members/maya"), { perms: {} }));
+  await assertSucceeds(setDoc(doc(as("maya"), "invites", people.dev.email), { slug: "callcenter15", invitedBy: "maya", at: serverTimestamp(), perms: { sales_view: true } }));
+  const join = perms => setDoc(doc(as("dev"), "workspaces/callcenter15/members/dev"), Object.assign({ email: people.dev.email, name: "", role: "member", status: "active", at: serverTimestamp() }, perms ? { perms } : {}));
+  await assertFails(join({ sales_view: true, reps_edit: true })); await assertFails(join(null)); await assertSucceeds(join({ sales_view: true }));
+});
+test("someone with the billing permission can read billing, and people set their own notices", async () => {
+  await setDoc(doc(as("staff"), W + "billing"), { status: "trial" }); await addSam({ billing_view: true }); await assertSucceeds(getDoc(doc(as("sam"), W + "billing"))); await assertFails(setDoc(doc(as("sam"), W + "billing"), { status: "active" }));
+  const me = doc(as("sam"), "workspaces/callcenter15/members/sam"); await assertSucceeds(updateDoc(me, { notify: { email: false, sms: true, phone: "512-555-0100" } })); await assertFails(updateDoc(me, { notify: { email: "yes" } })); await assertFails(updateDoc(doc(as("maya"), "workspaces/callcenter15/members/sam"), { notify: { sms: true } }));
+});
+
+// ── single sign-on into Operations ──
+const ID = c => c.repeat(43);
+async function pass(who, id, x = {}) {
+  const d = async p => (await getDoc(doc(as(who), "workspaces/callcenter15/" + p))).data(), m = await d("members/" + who), a = await d("private/access"), c = await d("private/config");
+  return setDoc(doc(as(who), "grants", id), { ws: "callcenter15", uid: who, email: m.email, name: "", role: m.role, perms: m.perms || {}, flags: c.flags, locks: a.locks, addons: a.addons, seats: a.seats, status: a.status, until: a.until, at: serverTimestamp(), ...x });
+}
+test("a pass can't be faked: every value has to match the live records", async () => {
+  await live(); await addSam({ sales_view: true });
+  for (const x of [{ role: "admin" }, { perms: { sales_view: true, reps_edit: true } }, { flags: { trivia: true, macros: true } }, { seats: 50 }, { addons: ["android"] }, { status: "active" }, { until: Timestamp.fromMillis(Date.now() + 9e11) }, { uid: "maya" }, { email: people.maya.email }, { ws: "rivalco" }, { extra: 1 }]) await assertFails(pass("sam", ID("b"), x));
+  await assertFails(pass("sam", "short")); await assertSucceeds(pass("sam", ID("a")));
+  const g = doc(anon(), "grants", ID("a")); await assertSucceeds(getDoc(g)); await assertFails(getDocs(collection(anon(), "grants"))); await assertFails(getDoc(doc(anon(), "grants", ID("z")))); await assertFails(updateDoc(doc(as("sam"), "grants", ID("a")), { role: "admin" }));
+});
+test("a pass stops working the moment anything changes", async () => {
+  const g = id => doc(anon(), "grants", ID(id)); await live(); await addSam({ sales_view: true });
+  await pass("sam", ID("a")); await updateDoc(doc(as("maya"), "workspaces/callcenter15/members/sam"), { perms: {} }); await assertFails(getDoc(g("a")));
+  await pass("sam", ID("b")); await setDoc(doc(as("maya"), W + "config"), { flags: { trivia: false }, at: serverTimestamp() }); await assertFails(getDoc(g("b")));
+  await pass("sam", ID("c")); await setDoc(doc(as("staff"), W + "access"), plan({ until: PAST() })); await assertFails(getDoc(g("c"))); await assertFails(pass("sam", ID("d")));
+  await live({ status: "active" }); await pass("sam", ID("e")); await assertSucceeds(getDoc(g("e"))); await deleteDoc(doc(as("maya"), "workspaces/callcenter15/members/sam")); await assertFails(getDoc(g("e")));
+  await pass("maya", ID("f")); await assertSucceeds(deleteDoc(g("f"))); await assertFails(getDoc(g("f")));
+});
+test("the lead tracker can check who's staff, and only staff pass", async () => {
+  await assertSucceeds(getDoc(doc(as("staff"), "staffcheck/me"))); await assertFails(getDoc(doc(as("maya"), "staffcheck/me"))); await assertFails(getDoc(doc(as("staff", false), "staffcheck/me")));
 });

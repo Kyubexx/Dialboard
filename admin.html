@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#101018">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Dialboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+  <span class="crumb">/ Admin</span>
+  <span class="grow"></span>
+  <div class="me" id="me" hidden style="position:relative"><div class="who"><b id="meName"></b><small id="meEmail"></small></div><button class="av" id="meAv" type="button" title="Your account" aria-haspopup="true" aria-expanded="false"></button>
+    <div class="menu" id="meMenu" hidden><div class="menu-who"><b id="mmName"></b><small id="mmEmail"></small></div><button type="button" id="topOut">↩ Sign out</button></div></div>
+</div></header>
+
+<div class="center" id="loading"><div class="spin"></div></div>
+<div class="center" id="denied" hidden><div class="card"><h1>Page not found</h1><p class="lead">That Dialboard address doesn't exist.</p><a class="btn b-ink" href="/login">Go to my Dialboard</a></div></div>
+
+<main class="w" id="main" hidden>
+  <nav class="tabs" id="tabs" aria-label="Admin sections" style="margin-top:26px">
+    <a href="#overview">📊 Overview</a><a href="#workspaces">🏢 Workspaces</a><a href="#leads">📇 Leads</a><a href="#messages">✉️ Messages</a>
+  </nav>
+
+  <section class="tab" id="t-overview">
+    <div class="stats" id="stats"></div>
+    <div class="two-col">
+      <div class="panel"><h2>Needs you</h2><div class="todo" id="needs"></div></div>
+      <div class="panel"><h2>From lead to customer</h2><p class="sub" id="funnelSub"></p><div class="bars" id="funnel"></div></div>
+      <div class="panel"><h2>What sign-ups tell us</h2><p class="sub">Their answers when they signed up.</p><div id="answers"></div></div>
+      <div class="panel"><h2>Features in use</h2><p class="sub">Across live workspaces.</p><div class="bars" id="features"></div></div>
+      <div class="panel"><h2>Where leads come from</h2><div class="bars" id="sources"></div></div>
+      <div class="panel"><h2>Website traffic</h2><p class="sub" id="traffic"></p></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-workspaces" hidden>
+    <div class="panel" style="margin-top:0;overflow-x:auto"><table class="ws"><thead><tr><th>Company</th><th>Address</th><th>Status</th><th>Team</th><th>Setup</th><th>Since</th></tr></thead><tbody id="wsRows"></tbody></table></div>
+    <div class="panel" id="wsOne" hidden></div>
+  </section>
+
+  <section class="tab" id="t-leads" hidden>
+    <div class="panel" style="margin-top:0">
+      <div class="ph"><div><h2>Leads</h2><p class="sub" id="leadSub"></p></div>
+        <div class="row-btns" style="margin:0"><button class="chip go" type="button" id="leadAdd">+ Add lead</button><button class="chip" type="button" id="leadImport">Import CSV</button><button class="chip" type="button" id="leadExport">Export CSV</button><a class="chip" id="leadSheet" target="_blank" rel="noopener" style="text-decoration:none">Open the Sheet</a></div></div>
+      <div class="lead-bar"><input class="inp" id="leadQ" type="search" placeholder="Search name, company, phone or note" aria-label="Search leads"><select class="inp" id="leadF" aria-label="Show"></select></div>
+      <div id="leadList"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-messages" hidden>
+    <form class="panel" id="msgForm" style="margin-top:0" novalidate>
+      <h2>Message your customers</h2>
+      <p class="sub">Goes to each workspace's admins. Product updates skip anyone who turned them off.</p>
+      <div class="grid2" style="margin-top:16px">
+        <label class="field">Send to<select class="inp" name="to" id="msgTo"></select></label>
+        <label class="field">Kind<select class="inp" name="kind"><option value="update">Product update</option><option value="notice">Account notice</option></select></label>
+      </div>
+      <label class="field" style="margin-top:12px">Subject<input class="inp" name="subject" maxlength="140"></label>
+      <label class="field" style="margin-top:12px">Message<textarea class="inp" name="text" rows="8" maxlength="5000" style="height:auto;padding:13px 15px"></textarea></label>
+      <label class="check" style="margin-top:12px" id="msgSmsRow" hidden><input type="checkbox" name="sms"> Also text people who asked for texts (notices only)</label>
+      <p class="hint" id="msgWho" style="margin-top:12px"></p>
+      <div class="err" id="msgErr" style="margin-top:8px"></div>
+      <button class="btn b-ink" type="submit" id="msgSend" style="margin-top:12px">Review and send</button>
+    </form>
+  </section>
+  <div style="height:70px"></div>
+</main>
+<dialog id="dlg" class="dlg"></dialog>
+<div class="toast" id="toast"></div>
+<script src="js/config.js"></script>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

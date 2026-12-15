@@ -19,7 +19,7 @@
   <span class="crumb" id="crumb"></span>
   <span class="grow"></span>
   <div class="me" id="me" hidden style="position:relative"><div class="who"><b id="meName"></b><small id="meEmail"></small></div><button class="av" id="meAv" type="button" title="Your account" aria-haspopup="true" aria-expanded="false"></button>
-    <div class="menu" id="meMenu" hidden><div class="menu-who"><b id="mmName"></b><small id="mmEmail"></small></div><a href="#account" id="mmAcct">🔐 Account</a><button type="button" id="topOut">↩ Sign out</button></div></div>
+    <div class="menu" id="meMenu" hidden><div class="menu-who"><b id="mmName"></b><small id="mmEmail"></small></div><a href="#account" id="mmAcct">🔐 Account</a><a href="/admin" id="staffLink" hidden>🛠️ Staff admin</a><button type="button" id="topOut">↩ Sign out</button></div></div>
 </div></header>
 
 <div class="center" id="loading"><div class="spin"></div></div>
@@ -37,6 +37,7 @@
   <nav class="tabs" id="tabs" aria-label="Account sections">
     <a href="#overview" data-tab="overview">🏠 Overview</a>
     <a href="#team" data-tab="team" data-admin>👥 Team</a>
+    <a href="#features" data-tab="features" data-admin>🎚️ Features</a>
     <a href="#billing" data-tab="billing" data-admin>💳 Billing</a>
     <a href="#downloads" data-tab="downloads">⬇️ Downloads</a>
     <a href="#support" data-tab="support">💬 Support</a>
@@ -62,15 +63,27 @@
   <!-- ── team (admins) ── -->
   <section class="tab" id="t-team" hidden>
     <div class="panel" style="margin-top:0">
-      <div class="ph"><div><h2>Your team</h2><p class="sub">Managers who can sign in here. Reps don't need an account.</p></div></div>
+      <div class="ph"><div><h2>Your team</h2><p class="sub">Managers sign in here and to Operations with the same account. Reps don't need one.</p></div></div>
       <div class="people" id="people"></div>
       <form class="inv" id="invForm" novalidate>
-        <input class="inp" name="email" type="email" placeholder="teammate@yourcompany.com" autocomplete="off">
+        <input class="inp" name="email" type="email" placeholder="teammate@yourcompany.com" aria-label="Their email" autocomplete="off">
+        <select class="inp" name="preset" aria-label="What they can do" style="flex:0 1 170px;min-width:150px"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="host">Host</option><option value="viewer">Viewer</option></select>
         <button class="btn b-ink" type="submit">Send invite</button>
       </form>
       <p class="hint" style="margin-top:8px">They'll sign up at getdialboard.com/login with that email and land right here.</p>
       <div class="err" id="teamErr" style="margin-top:8px"></div>
     </div>
+  </section>
+
+  <!-- ── features (admins) ── -->
+  <section class="tab" id="t-features" hidden>
+    <form class="panel" id="flagForm" style="margin-top:0" novalidate>
+      <div class="ph"><div><h2>Features</h2><p class="sub">Switch on what your floor uses. Anything off disappears from Operations, the TVs and the sidebar.</p></div></div>
+      <div id="flagList"></div>
+      <p class="hint" id="flagSeats" style="margin-top:14px"></p>
+      <div class="err" id="flagErr" style="margin-top:8px"></div>
+      <button class="btn b-ink" type="submit" id="flagSave" style="margin-top:14px">Save features</button>
+    </form>
   </section>
 
   <!-- ── billing (admins) ── -->
@@ -89,19 +102,6 @@
         <div><b>🧾 Receipts</b><p>Stripe emails your receipt the moment you pay. Need an invoice for accounting? <a class="link" href="#support">Message us</a>.</p></div>
         <div><b>🤝 Questions?</b><p>Need a quote for more floors or invoicing instead? <a class="link" href="#support">Message us</a>.</p></div>
       </div>
-    </div>
-    <div class="panel" id="staffBill" hidden>
-      <div class="ph"><div><h2>Staff: this company's plan</h2><p class="sub">Only you see this. The company's admins see the result above.</p></div></div>
-      <form id="billForm" class="grid2" novalidate>
-        <label class="field">Status<select class="inp" name="status"><option value="trial">Free trial</option><option value="active">Paid</option><option value="past_due">Payment due</option><option value="canceled">Canceled</option></select></label>
-        <label class="field">Plan name<input class="inp" name="plan" placeholder="Dialboard · 1 floor"></label>
-        <label class="field">Price<input class="inp" name="price" placeholder="$199 / month"></label>
-        <label class="field">Renews or trial ends<input class="inp" name="renews" type="date"></label>
-        <label class="field" style="grid-column:1/-1">Custom payment link (optional)<input class="inp" name="payLink" placeholder="https://buy.stripe.com/…"></label>
-        <label class="field" style="grid-column:1/-1">Note shown to them (optional)<input class="inp" name="note" maxlength="300"></label>
-        <div class="err" id="billErr" style="grid-column:1/-1"></div>
-        <div><button class="btn b-ink" type="submit">Save plan</button></div>
-      </form>
     </div>
   </section>
 
@@ -180,6 +180,16 @@
         <div class="err" id="nameErr" style="margin-top:8px"></div>
         <button class="btn b-ink" type="submit" style="margin-top:12px">Save name</button>
       </form>
+      <form class="panel" id="notForm" novalidate style="margin-top:0">
+        <h2>Updates from us</h2>
+        <p class="sub">Approvals, trial and payment notices always come by email.</p>
+        <label class="check" style="margin-top:14px"><input type="checkbox" name="email"> Email me product updates</label>
+        <label class="check" style="margin-top:10px"><input type="checkbox" name="sms"> <span>Text me trial and payment notices. Message and data rates may apply. Reply STOP to stop.</span></label>
+        <label class="field" style="margin-top:12px">Mobile number<input class="inp" name="phone" type="tel" autocomplete="tel"></label>
+        <div class="err" id="notErr" style="margin-top:8px"></div>
+        <button class="btn b-ink" type="submit" style="margin-top:12px">Save</button>
+      </form>
+      <div class="panel" id="pwGoogle" hidden style="margin-top:0"><h2>Password</h2><p class="sub">You sign in with Google, so there's no Dialboard password to manage.</p></div>
       <form class="panel" id="pwForm" novalidate style="margin-top:0">
         <h2>Password</h2>
         <p class="sub">Changing it signs you out on every other device.</p>
@@ -198,7 +208,7 @@
     </div>
     <div class="panel danger-zone">
       <div class="ph" style="margin:0"><div><h2>Delete my account</h2><p class="sub" id="delSub">Removes your sign-in for good. Your company's Dialboard keeps running.</p></div></div>
-      <form id="delForm" class="inv" novalidate><input class="inp" name="current" type="password" placeholder="Your password to confirm" autocomplete="current-password"><button class="btn b-soft" type="submit" style="color:var(--red)">Delete my account</button></form>
+      <form id="delForm" class="inv" novalidate><input class="inp" id="delPass" name="current" type="password" placeholder="Your password to confirm" aria-label="Your password to confirm" autocomplete="current-password"><button class="btn b-soft" type="submit" style="color:var(--red)">Delete my account</button></form>
       <div class="err" id="delErr" style="margin-top:8px"></div>
     </div>
   </section>
@@ -221,10 +231,15 @@
   <div style="height:70px"></div>
 </main>
 
-<main class="w" id="staff" hidden>
-  <section class="hero"><h1>All workspaces</h1><p>Staff view. Open one to fill in its links and plan.</p></section>
-  <section class="panel" style="overflow-x:auto"><table class="ws"><thead><tr><th>Company</th><th>Address</th><th>Domain</th><th>Created</th><th>Status</th></tr></thead><tbody id="wsRows"></tbody></table></section>
-</main>
+<dialog id="permDlg" class="dlg" aria-labelledby="permT"><form id="permForm" method="dialog">
+  <h2 id="permT">What <span id="permWho"></span> can do</h2>
+  <p class="sub">Here and in Operations. Changes reach Operations within 5 minutes.</p>
+  <div class="chips" id="permPresets" role="radiogroup" aria-label="Start from"></div>
+  <p class="hint" id="permHint"></p>
+  <div class="perms" id="permList"></div>
+  <div class="err" id="permErr"></div>
+  <div class="row-btns"><button class="btn b-ink" type="submit" id="permSave">Save permissions</button><button class="btn b-soft" type="button" id="permCancel">Cancel</button></div>
+</form></dialog>
 
 <div class="toast" id="toast"></div>
 <script src="js/config.js"></script>

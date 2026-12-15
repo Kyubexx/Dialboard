@@ -1,14 +1,15 @@
 /**
- * Dialboard Leads
- * - doPost: the website's demo form saves each request here.
- * - doGet:  your private CRM page (passcode protected).
+ * Dialboard Leads: saves website requests in your Google Sheet, and answers getdialboard.com/admin.
+ * The CRM itself is on the website now. This only keeps the data and sends the emails and texts.
  *
  * Setup (once):
- *   1. Project Settings > Script properties > add SET_PASSCODE = the passcode you want.
- *      Optional: NOTIFY_EMAIL = where new-lead emails go (defaults to your account).
- *   2. Run setup() from the editor and approve the permissions.
- *   3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
- *   4. Paste the web app URL into LEADS_URL in the website's index.html.
+ *   1. Project Settings > Script properties:
+ *        FIREBASE_PROJECT = the project id in the website's js/config.js
+ *        NOTIFY_EMAIL     = where new-lead emails go (optional, defaults to your account)
+ *        TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM = only if you want text messages
+ *   2. Run setup() from the editor and approve the permissions. It also starts the daily trial reminders.
+ *   3. Deploy > Web app. Execute as: Me. Who has access: Anyone.
+ *      Already deployed? Deploy > Manage deployments > Edit > New version, so the address stays the same.
  */
 
 const LEADS_SHEET = "Leads";
@@ -22,6 +23,7 @@ const C = {}; COLS.forEach((c, i) => C[c] = i);
 function doPost(e) {
   let d;
   try { d = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (x) { return json_({ ok: false, error: "Something went wrong. Please try again." }); }
+  if (d.action) return json_(staffApi_(d));                        // from getdialboard.com/admin
   if (d.website) return json_({ ok: true });                       // honeypot field: bots fill it, people never see it
   if (Number(d.ms) > 0 && Number(d.ms) < 2500) return json_({ ok: true }); // submitted faster than a person can type
 
@@ -65,50 +67,44 @@ function doPost(e) {
   return json_({ ok: true });
 }
 
-// ───────────────────────── public: CRM page ─────────────────────────
+// ───────────────────────── getdialboard.com/admin ─────────────────────────
 
 function doGet() {
-  if (!ownerOk_()) return HtmlService.createHtmlOutput("<p style='font-family:sans-serif;color:#888'>Nothing here.</p>").setTitle("Not found");
-  return HtmlService.createHtmlOutputFromFile("crm")
-    .setTitle("Dialboard Leads")
-    .addMetaTag("viewport", "width=device-width, initial-scale=1, viewport-fit=cover");
+  return HtmlService.createHtmlOutput('<p style="font:16px sans-serif">Your leads moved to <a target="_top" href="https://getdialboard.com/admin#leads">getdialboard.com/admin</a>.</p>').setTitle("Dialboard Leads");
 }
 
-function crmLogin(pass, remember) {
-  if (!ownerOk_()) return { ok: false, error: "Sign in to the Google account that owns Dialboard Leads." };
-  const p = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
-  const fails = Number(cache.get("crm_fails") || 0);
-  if (fails >= 5) return { ok: false, error: "Too many wrong tries. Wait 10 minutes." };
-  const salt = p.getProperty("PASS_SALT"), hash = p.getProperty("PASS_HASH");
-  if (!salt || !hash) return { ok: false, error: "No passcode set yet. Run setup() first." };
-  if (passHash_(salt, pass) !== hash) {
-    cache.put("crm_fails", String(fails + 1), 600);
-    return { ok: false, error: "Wrong passcode." };
-  }
-  cache.remove("crm_fails");
-  const tok = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
-  const toks = tokens_().filter(t => t.exp > Date.now()).slice(-9);
-  toks.push({ h: hash_("tok|" + tok), exp: Date.now() + (remember ? 30 : 1) * 86400000 });
-  p.setProperty("CRM_TOKENS", JSON.stringify(toks));
-  return { ok: true, token: tok };
+// Every request carries the person's Dialboard sign-in. The database only answers "staffcheck" for Dialboard staff, so
+// asking it with their own sign-in proves who they are. Checked again at most every 5 minutes.
+function staffOk_(token) {
+  token = String(token || "");
+  if (token.length < 100 || token.length > 4000) return false;
+  const c = CacheService.getScriptCache(), k = "staff_" + hash_(token);
+  if (c.get(k)) return true;
+  const project = PropertiesService.getScriptProperties().getProperty("FIREBASE_PROJECT");
+  if (!project) throw new Error("Add FIREBASE_PROJECT to the script properties.");
+  const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(project) + "/databases/(default)/documents/staffcheck/me", { headers: { Authorization: "Bearer " + token }, muteHttpExceptions: true });
+  const code = r.getResponseCode();   // 404 = allowed to look, nothing there. 403 or 401 = not staff.
+  if (code !== 404 && code !== 200) return false;
+  c.put(k, "1", 300);
+  return true;
 }
 
-function crmLogout(token) {
-  if (!ownerOk_()) return { ok: false, auth: true };
-  const h = hash_("tok|" + token);
-  PropertiesService.getScriptProperties().setProperty("CRM_TOKENS", JSON.stringify(tokens_().filter(t => t.h !== h)));
-  return { ok: true };
+function staffApi_(d) {
+  try {
+    if (!staffOk_(d.token)) return { ok: false, api: 1, error: "Sign in again as Dialboard staff." };
+    const out = { leads: crmList_, save: function() { return crmSave_(String(d.id || ""), d.patch); }, add: function() { return crmAdd_(d.list); }, "delete": function() { return crmDelete_(String(d.id || "")); },
+      send: function() { return send_(d); }, workspaces: function() { return workspacesSave_(d.list); } }[String(d.action)];
+    return Object.assign({ api: 1 }, out ? out() : { ok: false, error: "Unknown request." });
+  } catch (e) { console.error(e); return { ok: false, api: 1, error: String(e.message || "The lead list had a problem.").slice(0, 200) }; }
 }
 
-function crmList(token) {
-  if (!authed_(token)) return { ok: false, auth: true };
+function crmList_() {
   const rows = sheet_().getDataRange().getValues().slice(1).filter(r => r[C.id]);
-  return { ok: true, leads: rows.map(toLead_), statuses: STATUSES, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() };
+  return { ok: true, leads: rows.map(toLead_), statuses: STATUSES, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl(), sms: smsOn_() };
 }
 
 /** patch: { status, follow_up ("yyyy-mm-dd" or ""), note, log } — log is a contact attempt like "Left voicemail". */
-function crmSave(token, id, patch) {
-  if (!authed_(token)) return { ok: false, auth: true };
+function crmSave_(id, patch) {
   patch = patch || {};
   return withRow_(id, r => {
     const acts = acts_(r[C.activity]);
@@ -134,26 +130,34 @@ function crmSave(token, id, patch) {
   });
 }
 
-/** Add a lead you found yourself (cold outreach, referral, a call-in). */
-function crmAdd(token, d) {
-  if (!authed_(token)) return { ok: false, auth: true };
-  const lead = cleanLead_(d || {});
-  if (!lead.name && !lead.company) return { ok: false, error: "Add at least a name or company." };
+/** Add leads you found yourself. Anyone already in the list (same email, phone or company) is skipped. */
+function crmAdd_(list) {
+  if (!Array.isArray(list) || !list.length) return { ok: false, error: "Nothing to add." };
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  let added = 0, skipped = 0;
   try {
-    const row = COLS.map(() => ""), now = new Date();
-    row[C.id] = Utilities.getUuid().slice(0, 8);
-    row[C.created] = now; row[C.updated] = now; row[C.status] = "New";
-    ["name", "company", "email", "phone", "size", "contact_pref", "best_time", "message"].forEach(k => row[C[k]] = safe_(lead[k]));
-    row[C.source] = safe_(lead.source || "Added by you");
-    row[C.activity] = JSON.stringify(addAct_([], "note", "Added by you"));
-    sheet_().appendRow(row);
-    return { ok: true, lead: toLead_(row) };
+    const sh = sheet_(), have = {}, key = (k, v) => { v = String(v || "").replace(/^'/, "").toLowerCase(); return k === "phone" ? v.replace(/\D/g, "").slice(-10) : v.replace(/[^a-z0-9@.]/g, ""); };
+    const keys = l => ["email", "phone", "company"].map(k => key(k, l[k]) && k + ":" + key(k, l[k])).filter(Boolean);
+    sh.getDataRange().getValues().slice(1).forEach(r => keys({ email: r[C.email], phone: r[C.phone], company: r[C.company] }).forEach(k => { have[k] = true; }));
+    const rows = [], one = list.length === 1;
+    list.slice(0, 200).forEach(x => {
+      const lead = cleanLead_(x || {}), ks = keys(lead);
+      if ((!lead.name && !lead.company) || ks.some(k => have[k])) { skipped++; return; }
+      ks.forEach(k => { have[k] = true; });
+      const row = COLS.map(() => ""), now = new Date();
+      row[C.id] = Utilities.getUuid().slice(0, 8); row[C.created] = now; row[C.updated] = now; row[C.status] = "New";
+      ["name", "company", "email", "phone", "size", "contact_pref", "best_time", "message"].forEach(k => row[C[k]] = safe_(lead[k]));
+      row[C.source] = safe_(lead.source || "Added by you");
+      row[C.activity] = JSON.stringify(addAct_([], "note", one ? "Added by you" : "Imported"));
+      rows.push(row); added++;
+    });
+    if (one && skipped) return { ok: false, error: "That lead is already in your list." };
+    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, COLS.length).setValues(rows);
   } finally { lock.releaseLock(); }
+  return Object.assign(crmList_(), { added: added, skipped: skipped });
 }
 
-function crmDelete(token, id) {
-  if (!authed_(token)) return { ok: false, auth: true };
+function crmDelete_(id) {
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     const sh = sheet_(), rows = sh.getDataRange().getValues();
@@ -162,23 +166,83 @@ function crmDelete(token, id) {
   } finally { lock.releaseLock(); }
 }
 
+// ───────────────────────── emails and texts ─────────────────────────
+
+const FOOT = "\n\nDialboard\nhello@getdialboard.com\ngetdialboard.com";
+const day_ = t => Utilities.formatDate(new Date(Number(t)), Session.getScriptTimeZone(), "EEEE, MMMM d");
+const TEMPLATES = {
+  approved: w => ({ subject: "Your Dialboard is approved", text: w.company + "'s Dialboard is approved, and your free trial is running until " + day_(w.until) + ".\n\nYour page: " + w.page + "\n\nWe're setting up your Operations and TV screens now and will tell you when they're ready. While you wait, you can invite your team and pick your features.\n\nReply to this email with any questions. It comes straight to us." }),
+  trial_ending: w => ({ subject: "Your Dialboard trial ends " + day_(w.until), text: w.company + "'s free trial ends " + day_(w.until) + ".\n\nTo keep your boards, sales and games running without a gap, finish setup on your Billing page: " + w.page + "#billing\n\nIf it isn't right for your floor, you don't need to do anything. We'd still like to hear what was missing: just reply.", sms: "Dialboard: your free trial ends " + day_(w.until) + ". Keep it running: " + w.page + "#billing Reply STOP to stop." }),
+  paid: w => ({ subject: "Payment received. Thank you!", text: "Your payment for " + w.company + "'s Dialboard went through. Stripe sent your receipt separately.\n\nYour page: " + w.page }),
+  past_due: w => ({ subject: "Your Dialboard payment didn't go through", text: "The last payment for " + w.company + "'s Dialboard didn't go through. Everything keeps working until " + day_(w.until) + ".\n\nFix it here: " + w.page + "#billing\n\nThink this is a mistake? Reply and we'll sort it out.", sms: "Dialboard: your last payment didn't go through. Fix it by " + day_(w.until) + ": " + w.page + "#billing Reply STOP to stop." })
+};
+
+function send_(d) {
+  const to = (Array.isArray(d.to) ? d.to : []).filter(p => p && emailOk_(String(p.email || ""))).slice(0, 200);
+  if (!to.length) return { ok: false, error: "Nobody to send to." };
+  let m;
+  if (d.template === "custom") m = { subject: String(d.subject || "").slice(0, 140), text: String(d.text || "").slice(0, 5000), sms: "Dialboard: " + String(d.subject || "").slice(0, 120) + " Reply STOP to stop." };
+  else if (Object.prototype.hasOwnProperty.call(TEMPLATES, d.template)) m = TEMPLATES[d.template]({ company: String(d.company || "Your company").slice(0, 80), page: String(d.page || "https://getdialboard.com").slice(0, 120), until: Number(d.until) || Date.now() });
+  if (!m || !m.subject || !m.text) return { ok: false, error: "Add a subject and a message." };
+  const left = MailApp.getRemainingDailyQuota();
+  if (left < to.length) return { ok: false, error: "Google only lets this account send " + left + " more emails today." };
+  return Object.assign({ ok: true }, sendAll_(to, m, d.update === true));
+}
+function sendAll_(to, m, update) {
+  let sent = 0, failed = 0, texts = 0;
+  to.forEach(p => {
+    const hi = p.name ? "Hi " + String(p.name).split(" ")[0] + ",\n\n" : "";
+    try { MailApp.sendEmail({ to: p.email, subject: m.subject, body: hi + m.text + FOOT + (update ? "\n\nDon't want product updates? Turn them off under Account on your Dialboard page, or reply \"stop\"." : ""), name: "Dialboard", replyTo: "hello@getdialboard.com" }); sent++; } catch (e) { console.error(e); failed++; }
+    if (p.phone && m.sms && sms_(p.phone, m.sms)) texts++;
+  });
+  return { sent: sent, failed: failed, texts: texts };
+}
+
+// Texts go only to people who typed in their own number and asked for them.
+function smsOn_() { const p = PropertiesService.getScriptProperties(); return Boolean(p.getProperty("TWILIO_SID") && p.getProperty("TWILIO_TOKEN") && p.getProperty("TWILIO_FROM")); }
+function sms_(phone, text) {
+  if (!smsOn_()) return false;
+  let n = String(phone).replace(/[^\d+]/g, ""); if (n[0] !== "+") n = n.length === 10 ? "+1" + n : "+" + n;
+  if (!/^\+\d{10,15}$/.test(n)) return false;
+  const p = PropertiesService.getScriptProperties(), sid = p.getProperty("TWILIO_SID");
+  try {
+    const r = UrlFetchApp.fetch("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + "/Messages.json", { method: "post", muteHttpExceptions: true, headers: { Authorization: "Basic " + Utilities.base64Encode(sid + ":" + p.getProperty("TWILIO_TOKEN")) }, payload: { To: n, From: p.getProperty("TWILIO_FROM"), Body: text } });
+    return r.getResponseCode() < 300;
+  } catch (e) { console.error(e); return false; }
+}
+
+// The admin page leaves a copy of every workspace's dates here, so trials get a reminder even on days nobody opens it.
+function workspacesSave_(list) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName("Workspaces") || ss.insertSheet("Workspaces");
+  const rows = (Array.isArray(list) ? list : []).slice(0, 2000).map(w => [safe_(w.slug), safe_(w.name), String(w.status || ""), Number(w.until) || 0, safe_(w.page), JSON.stringify((w.to || []).slice(0, 20))]);
+  const all = [["slug", "name", "status", "until", "page", "admins"]].concat(rows);
+  sh.clearContents(); sh.getRange(1, 1, all.length, 6).setValues(all);
+  return { ok: true };
+}
+function dailyNotices() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Workspaces"); if (!sh || sh.getLastRow() < 2) return;
+  const p = PropertiesService.getScriptProperties(), done = JSON.parse(p.getProperty("REMINDED") || "{}"), now = Date.now();
+  Object.keys(done).forEach(k => { if (now - done[k] > 60 * 86400000) delete done[k]; });
+  sh.getDataRange().getValues().slice(1).forEach(r => {
+    const until = Number(r[3]), key = r[0] + "|" + until;   // a longer trial gets its own reminder
+    if (r[2] !== "trial" || done[key] || until < now || until - now > 2.5 * 86400000) return;
+    let to = []; try { to = JSON.parse(r[5] || "[]"); } catch (e) {}
+    if (!to.length) return;
+    const s = sendAll_(to, TEMPLATES.trial_ending({ company: String(r[1]), page: String(r[4]), until: until }), false);
+    if (s.sent) done[key] = now;
+  });
+  p.setProperty("REMINDED", JSON.stringify(done));
+}
+
 // ───────────────────────── run once from the editor ─────────────────────────
 
 function setup() {
-  const sh = sheet_();
-  const p = PropertiesService.getScriptProperties();
-  const pass = p.getProperty("SET_PASSCODE");
-  if (pass) {
-    if (String(pass).length < 12) throw new Error("Pick a passcode of at least 12 characters.");
-    const salt = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
-    p.setProperty("PASS_SALT", salt);
-    p.setProperty("PASS_HASH", passHash_(salt, pass));
-    p.deleteProperty("SET_PASSCODE");       // the plain passcode never stays stored
-    p.deleteProperty("CRM_TOKENS");         // a new passcode signs every device out
-  } else if (!p.getProperty("PASS_HASH")) {
-    throw new Error("Add a script property SET_PASSCODE first (Project Settings > Script properties).");
-  }
-  Logger.log("Ready. Leads sheet has " + (sh.getLastRow() - 1) + " leads. Now deploy as a web app.");
+  const sh = sheet_(), p = PropertiesService.getScriptProperties();
+  if (!p.getProperty("FIREBASE_PROJECT")) throw new Error("Add a script property FIREBASE_PROJECT first (Project Settings > Script properties).");
+  ["PASS_SALT", "PASS_HASH", "CRM_TOKENS", "SET_PASSCODE"].forEach(k => p.deleteProperty(k));   // the old CRM passcode isn't used any more
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "dailyNotices")) ScriptApp.newTrigger("dailyNotices").timeBased().everyDays(1).atHour(9).create();
+  UrlFetchApp.fetch("https://firestore.googleapis.com/", { muteHttpExceptions: true });
+  Logger.log("Ready. The Leads sheet has " + (sh.getLastRow() - 1) + " leads. Emails left today: " + MailApp.getRemainingDailyQuota() + ". Now deploy a new version.");
 }
 
 // ───────────────────────── helpers ─────────────────────────
@@ -250,36 +314,15 @@ function dayStr_(v) {
   return m ? m[0] : "";
 }
 
-// The CRM only answers when the visitor is signed into the Google account that owns this script.
-// Anonymous visitors (and anyone else's account) get nothing, even with the right passcode.
-function ownerOk_() {
-  try {
-    const me = String(Session.getEffectiveUser().getEmail() || "").toLowerCase();
-    const you = String(Session.getActiveUser().getEmail() || "").toLowerCase();
-    return !!me && you === me;
-  } catch (e) { return false; }
-}
-
-function tokens_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("CRM_TOKENS") || "[]"); } catch (e) { return []; } }
-function authed_(token) {
-  if (!ownerOk_()) return false;
-  if (!token || String(token).length < 40) return false;
-  const h = hash_("tok|" + token);
-  return tokens_().some(t => t.h === h && t.exp > Date.now());
-}
-
 function hash_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8)
     .map(b => ((b + 256) % 256).toString(16).padStart(2, "0")).join("");
 }
-// salted and stretched, so a copied hash is slow to guess
-function passHash_(salt, pass) { let h = hash_(salt + "|" + String(pass || "")); for (let i = 0; i < 1500; i++) h = hash_(salt + h); return h; }
-
 function notify_(lead, support) {
   try {
     const to = PropertiesService.getScriptProperties().getProperty("NOTIFY_EMAIL") || Session.getEffectiveUser().getEmail();
     if (!to) return;
-    const url = ScriptApp.getService().getUrl();
+    const url = "https://getdialboard.com/admin#leads";
     const lines = [
       lead.name + " · " + lead.company,
       "Phone: " + lead.phone + "   Email: " + lead.email,
