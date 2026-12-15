@@ -3,8 +3,8 @@
 // workspace, or to Dialboard's own sidebar, so another site can't ask for one.
 import * as fb from "./fb.js";
 const $ = id => document.getElementById(id), CFG = window.DIALBOARD_CONFIG || {};
-const q = new URLSearchParams(location.search), slug = String(q.get("w") || "").toLowerCase(), side = q.get("to") === "sidebar";
-const here = "/sso?w=" + encodeURIComponent(slug) + (side ? "&to=sidebar" : "");
+const q = new URLSearchParams(location.search), slug = String(q.get("w") || "").toLowerCase(), side = q.get("to") === "sidebar", phone = q.get("to") === "app";
+const here = "/sso?w=" + encodeURIComponent(slug) + (side ? "&to=sidebar" : phone ? "&to=app" : "");
 const login = () => location.replace("/login?next=" + encodeURIComponent(here));
 function card(title, text, showGo) { $("spin").hidden = true; $("card").hidden = false; $("title").textContent = title; $("text").textContent = text || ""; $("text").hidden = !text; $("go").hidden = !showGo; }
 
@@ -15,7 +15,7 @@ fb.onUser(async u => {
   if (!u || !u.emailVerified) return login();
   $("name").textContent = u.displayName || u.email.split("@")[0]; $("email").textContent = u.email; $("av").textContent = (u.displayName || u.email)[0].toUpperCase();
   card("Continue as", "", true);
-  $("go").textContent = side ? "Unlock Host tools" : "Open Operations";
+  $("go").textContent = side ? "Unlock Host tools" : phone ? "Sign in to the app" : "Open Operations";
   // Reps share the browser the sidebar is in, so being signed in here isn't enough: prove it's you, every time.
   if (side && fb.hasPassword()) { $("passBox").hidden = false; $("pass").focus(); } else $("go").focus();
 });
@@ -31,6 +31,13 @@ $("go").addEventListener("click", async () => {
     if (side) await fb.reauth($("pass").value);
     const w = await fb.loadWorkspace(slug);
     if (!w.access || w.me.staff) throw Object.assign(new Error(), { code: "not-member" });
+    // The Android app: this link only opens the app with Dialboard's own package name, so no other app can catch the pass.
+    if (phone) {
+      if (!w.links.code) throw Object.assign(new Error(), { code: "not-set-up" });
+      const to = `intent://signin?grant=${await fb.makeGrant(slug)}&k=${w.links.code}&w=${slug}#Intent;scheme=dialboard;package=com.getdialboard.ops;end`;
+      $("go").hidden = $("other").hidden = true; const a = document.createElement("a"); a.className = "btn b-ink b-wide"; a.id = "openApp"; a.href = to; a.textContent = "Open the Dialboard app"; $("go").after(a);
+      $("title").textContent = "You're signed in"; location.href = to; return;
+    }
     let to;
     if (side) to = new URL("https://" + CFG.extensionId + ".chromiumapp.org/");
     else { if (!/^https:\/\//.test(w.links.ops || "")) throw Object.assign(new Error(), { code: "not-set-up" }); to = new URL(w.links.ops); }

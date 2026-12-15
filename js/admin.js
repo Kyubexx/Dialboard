@@ -7,7 +7,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const day = t => t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "";
 const iso = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 3200); }
-let WS = [], LEADS = null, STATUSES = [], leadErr = "", sms = false;
+let WS = [], LEADS = null, STATUSES = [], leadErr = "";
 
 let started = false;
 fb.onUser(async u => {
@@ -153,28 +153,27 @@ $("wsOne").addEventListener("submit", async e => {
 });
 
 // ── emails: the wording lives in the tracker script ──
-const people = (w, kind) => admins(w).filter(m => kind !== "update" || (m.notify || {}).email !== false).map(m => ({ email: m.email, name: m.name || "", phone: (m.notify || {}).sms && kind !== "update" ? m.notify.phone || "" : "" }));
+const people = (w, kind) => admins(w).filter(m => kind !== "update" || (m.notify || {}).email !== false).map(m => ({ email: m.email, name: m.name || "" }));
 async function notice(template, w) { const to = people(w, "notice"); if (!to.length) return false; const r = await fb.tracker("send", { template, to, company: w.name, page: "https://" + fb.address(w.slug), until: until(w) }); return r.sent > 0; }
 // The script reminds trials by itself, two days before they end, from this list.
 function syncNotices() { if (!LEADS) return; fb.tracker("workspaces", { list: WS.filter(w => w.access).map(w => ({ slug: w.slug, name: w.name, status: w.access.status, until: until(w), page: "https://" + fb.address(w.slug), to: people(w, "notice") })) }).catch(() => {}); }
 
 // ── messages ──
 function targets() { const v = $("msgTo").value; return v.startsWith("w:") ? WS.filter(w => "w:" + w.slug === v) : WS.filter(w => v === "all" ? ["paid", "trial", "past_due"].includes(state(w)) : state(w) === v); }
-function msgCount() { const f = $("msgForm"), p = targets().flatMap(w => people(w, f.kind.value)); $("msgSmsRow").hidden = !(sms && f.kind.value === "notice"); $("msgWho").textContent = p.length ? `${p.length} ${p.length === 1 ? "person" : "people"} will get this.` : "Nobody matches yet."; return p; }
+function msgCount() { const f = $("msgForm"), p = targets().flatMap(w => people(w, f.kind.value)); $("msgWho").textContent = p.length ? `${p.length} ${p.length === 1 ? "person" : "people"} will get this.` : "Nobody matches yet."; return p; }
 $("msgForm").addEventListener("change", msgCount);
 $("msgForm").addEventListener("submit", e => {
-  e.preventDefault(); const f = e.target, to = msgCount(), texts = sms && f.kind.value === "notice" && f.sms.checked; $("msgErr").textContent = "";
+  e.preventDefault(); const f = e.target, to = msgCount(); $("msgErr").textContent = "";
   if (!to.length) return $("msgErr").textContent = "Nobody to send to."; if (!f.subject.value.trim() || !f.text.value.trim()) return $("msgErr").textContent = "Add a subject and a message.";
-  if (!texts) to.forEach(p => { p.phone = ""; });
   dialog(`<h2>Send to ${to.length}?</h2><p class="sub">${to.slice(0, 6).map(p => esc(p.email)).join(", ")}${to.length > 6 ? ` and ${to.length - 6} more` : ""}</p><div class="preview"><b>${esc(f.subject.value)}</b><p>${esc(f.text.value).replace(/\n/g, "<br>")}</p></div>`, "Send it", async () => {
     const r = await fb.tracker("send", { template: "custom", update: f.kind.value === "update", to, subject: f.subject.value.trim(), text: f.text.value.trim() });
-    toast(`Sent to ${r.sent}${r.failed ? `, ${r.failed} didn't go out` : ""}${r.texts ? `, ${r.texts} texts` : ""}`); f.subject.value = f.text.value = "";
+    toast(`Sent to ${r.sent}${r.failed ? `, ${r.failed} didn't go out` : ""}`); f.subject.value = f.text.value = "";
   });
 });
 
 // ── leads ──
 async function loadLeads() {
-  try { const r = await fb.tracker("leads"); LEADS = r.leads; STATUSES = r.statuses; sms = !!r.sms; leadErr = ""; $("leadSheet").href = r.sheetUrl; $("leadF").innerHTML = ["Open", "Due today", "All"].concat(STATUSES).map(s => `<option>${esc(s)}</option>`).join(""); }
+  try { const r = await fb.tracker("leads"); LEADS = r.leads; STATUSES = r.statuses; leadErr = ""; $("leadSheet").href = r.sheetUrl; $("leadF").innerHTML = ["Open", "Due today", "All"].concat(STATUSES).map(s => `<option>${esc(s)}</option>`).join(""); }
   catch (e) { LEADS = null; leadErr = e.message || "Can't reach your lead list."; }
   paint(); drawLeads();
 }

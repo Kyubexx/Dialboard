@@ -72,11 +72,8 @@ service cloud.firestore {
     function memberPerms(ws) { return get(memberDoc(ws)).data.get('perms', {}); }
     function okPerms(p) { return p is map && p.size() <= 40; }
     function shortStr(v, max) { return v is string && v.size() <= max; }
-    // how someone wants to hear from us; texts only ever go to a number they typed in themselves
-    function okNotify(n) {
-      return n is map && n.keys().hasOnly(['email', 'sms', 'phone'])
-        && n.get('email', true) is bool && n.get('sms', false) is bool && shortStr(n.get('phone', ''), 30);
-    }
+    // how someone wants to hear from us
+    function okNotify(n) { return n is map && n.keys().hasOnly(['email']) && n.get('email', true) is bool; }
     // an optional field that, when filled in, must be an https web address
     function okLink(data, k) {
       return !(k in data) || data[k] == '' || (shortStr(data[k], 400) && data[k].matches('^https://[^\\s"<>]+$'));
@@ -271,7 +268,7 @@ service cloud.firestore {
     }
 
     // ── where a workspace's app lives ──
-    // TVs, the Chrome sidebar and the Slack bot ask this before they load, so moving a client to a new script is one edit
+    // TVs, the Chrome sidebar and the Android app ask this before they load, so moving a client to a new script is one edit
     // in /admin. They ask before anyone has signed in, so it's readable by whoever holds the 24-character setup code.
     // It can't be listed or guessed, and the app behind the address still asks for a sign-in or an approved screen.
     match /routes/{code} {

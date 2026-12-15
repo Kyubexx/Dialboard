@@ -1,12 +1,11 @@
 /**
  * Dialboard Leads: saves website requests in your Google Sheet, and answers getdialboard.com/admin.
- * The CRM itself is on the website now. This only keeps the data and sends the emails and texts.
+ * The CRM itself is on the website now. This only keeps the data and sends the emails.
  *
  * Setup (once):
  *   1. Project Settings > Script properties:
  *        FIREBASE_PROJECT = the project id in the website's js/config.js
  *        NOTIFY_EMAIL     = where new-lead emails go (optional, defaults to your account)
- *        TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM = only if you want text messages
  *   2. Run setup() from the editor and approve the permissions. It also starts the daily trial reminders.
  *   3. Deploy > Web app. Execute as: Me. Who has access: Anyone.
  *      Already deployed? Deploy > Manage deployments > Edit > New version, so the address stays the same.
@@ -100,7 +99,7 @@ function staffApi_(d) {
 
 function crmList_() {
   const rows = sheet_().getDataRange().getValues().slice(1).filter(r => r[C.id]);
-  return { ok: true, leads: rows.map(toLead_), statuses: STATUSES, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl(), sms: smsOn_() };
+  return { ok: true, leads: rows.map(toLead_), statuses: STATUSES, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() };
 }
 
 /** patch: { status, follow_up ("yyyy-mm-dd" or ""), note, log } — log is a contact attempt like "Left voicemail". */
@@ -166,22 +165,22 @@ function crmDelete_(id) {
   } finally { lock.releaseLock(); }
 }
 
-// ───────────────────────── emails and texts ─────────────────────────
+// ───────────────────────── emails ─────────────────────────
 
 const FOOT = "\n\nDialboard\nhello@getdialboard.com\ngetdialboard.com";
 const day_ = t => Utilities.formatDate(new Date(Number(t)), Session.getScriptTimeZone(), "EEEE, MMMM d");
 const TEMPLATES = {
   approved: w => ({ subject: "Your Dialboard is approved", text: w.company + "'s Dialboard is approved, and your free trial is running until " + day_(w.until) + ".\n\nYour page: " + w.page + "\n\nWe're setting up your Operations and TV screens now and will tell you when they're ready. While you wait, you can invite your team and pick your features.\n\nReply to this email with any questions. It comes straight to us." }),
-  trial_ending: w => ({ subject: "Your Dialboard trial ends " + day_(w.until), text: w.company + "'s free trial ends " + day_(w.until) + ".\n\nTo keep your boards, sales and games running without a gap, finish setup on your Billing page: " + w.page + "#billing\n\nIf it isn't right for your floor, you don't need to do anything. We'd still like to hear what was missing: just reply.", sms: "Dialboard: your free trial ends " + day_(w.until) + ". Keep it running: " + w.page + "#billing Reply STOP to stop." }),
+  trial_ending: w => ({ subject: "Your Dialboard trial ends " + day_(w.until), text: w.company + "'s free trial ends " + day_(w.until) + ".\n\nTo keep your boards, sales and games running without a gap, finish setup on your Billing page: " + w.page + "#billing\n\nIf it isn't right for your floor, you don't need to do anything. We'd still like to hear what was missing: just reply." }),
   paid: w => ({ subject: "Payment received. Thank you!", text: "Your payment for " + w.company + "'s Dialboard went through. Stripe sent your receipt separately.\n\nYour page: " + w.page }),
-  past_due: w => ({ subject: "Your Dialboard payment didn't go through", text: "The last payment for " + w.company + "'s Dialboard didn't go through. Everything keeps working until " + day_(w.until) + ".\n\nFix it here: " + w.page + "#billing\n\nThink this is a mistake? Reply and we'll sort it out.", sms: "Dialboard: your last payment didn't go through. Fix it by " + day_(w.until) + ": " + w.page + "#billing Reply STOP to stop." })
+  past_due: w => ({ subject: "Your Dialboard payment didn't go through", text: "The last payment for " + w.company + "'s Dialboard didn't go through. Everything keeps working until " + day_(w.until) + ".\n\nFix it here: " + w.page + "#billing\n\nThink this is a mistake? Reply and we'll sort it out." })
 };
 
 function send_(d) {
   const to = (Array.isArray(d.to) ? d.to : []).filter(p => p && emailOk_(String(p.email || ""))).slice(0, 200);
   if (!to.length) return { ok: false, error: "Nobody to send to." };
   let m;
-  if (d.template === "custom") m = { subject: String(d.subject || "").slice(0, 140), text: String(d.text || "").slice(0, 5000), sms: "Dialboard: " + String(d.subject || "").slice(0, 120) + " Reply STOP to stop." };
+  if (d.template === "custom") m = { subject: String(d.subject || "").slice(0, 140), text: String(d.text || "").slice(0, 5000) };
   else if (Object.prototype.hasOwnProperty.call(TEMPLATES, d.template)) m = TEMPLATES[d.template]({ company: String(d.company || "Your company").slice(0, 80), page: String(d.page || "https://getdialboard.com").slice(0, 120), until: Number(d.until) || Date.now() });
   if (!m || !m.subject || !m.text) return { ok: false, error: "Add a subject and a message." };
   const left = MailApp.getRemainingDailyQuota();
@@ -189,26 +188,12 @@ function send_(d) {
   return Object.assign({ ok: true }, sendAll_(to, m, d.update === true));
 }
 function sendAll_(to, m, update) {
-  let sent = 0, failed = 0, texts = 0;
+  let sent = 0, failed = 0;
   to.forEach(p => {
     const hi = p.name ? "Hi " + String(p.name).split(" ")[0] + ",\n\n" : "";
     try { MailApp.sendEmail({ to: p.email, subject: m.subject, body: hi + m.text + FOOT + (update ? "\n\nDon't want product updates? Turn them off under Account on your Dialboard page, or reply \"stop\"." : ""), name: "Dialboard", replyTo: "hello@getdialboard.com" }); sent++; } catch (e) { console.error(e); failed++; }
-    if (p.phone && m.sms && sms_(p.phone, m.sms)) texts++;
   });
-  return { sent: sent, failed: failed, texts: texts };
-}
-
-// Texts go only to people who typed in their own number and asked for them.
-function smsOn_() { const p = PropertiesService.getScriptProperties(); return Boolean(p.getProperty("TWILIO_SID") && p.getProperty("TWILIO_TOKEN") && p.getProperty("TWILIO_FROM")); }
-function sms_(phone, text) {
-  if (!smsOn_()) return false;
-  let n = String(phone).replace(/[^\d+]/g, ""); if (n[0] !== "+") n = n.length === 10 ? "+1" + n : "+" + n;
-  if (!/^\+\d{10,15}$/.test(n)) return false;
-  const p = PropertiesService.getScriptProperties(), sid = p.getProperty("TWILIO_SID");
-  try {
-    const r = UrlFetchApp.fetch("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + "/Messages.json", { method: "post", muteHttpExceptions: true, headers: { Authorization: "Basic " + Utilities.base64Encode(sid + ":" + p.getProperty("TWILIO_TOKEN")) }, payload: { To: n, From: p.getProperty("TWILIO_FROM"), Body: text } });
-    return r.getResponseCode() < 300;
-  } catch (e) { console.error(e); return false; }
+  return { sent: sent, failed: failed };
 }
 
 // The admin page leaves a copy of every workspace's dates here, so trials get a reminder even on days nobody opens it.

@@ -298,11 +298,9 @@ $("flagForm").addEventListener("submit", async e => {
 });
 
 // ── how you hear from us ──
-function paintNotify() { const n = me.notify || {}, f = $("notForm"); f.email.checked = n.email !== false; f.sms.checked = n.sms === true; f.phone.value = n.phone || ""; $("notForm").hidden = !!me.staff; }
+function paintNotify() { const f = $("notForm"); f.email.checked = (me.notify || {}).email !== false; f.hidden = !!me.staff; }
 $("notForm").addEventListener("submit", async e => {
-  e.preventDefault(); const f = e.target, phone = f.phone.value.trim(); $("notErr").textContent = "";
-  if (f.sms.checked && phone.replace(/\D/g, "").length < 10) return $("notErr").textContent = "Add a mobile number for texts.";
-  const n = { email: f.email.checked, sms: f.sms.checked, phone: f.sms.checked ? phone : "" };
+  e.preventDefault(); const n = { email: e.target.email.checked }; $("notErr").textContent = "";
   try { await fb.saveNotify(slug, n); me.notify = n; toast("Saved"); } catch (x) { $("notErr").textContent = fb.nice(x); }
 });
 

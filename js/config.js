@@ -46,7 +46,7 @@ window.DIALBOARD_CONFIG = {
 
   // App downloads shown on every company's Downloads tab. Put the files in /downloads (or GitHub Releases).
   downloads: {
-    android: "",     // e.g. "/downloads/Dialboard-Operations.apk"
+    android: "",     // e.g. "/downloads/Dialboard.apk"
     extension: ""    // e.g. "/downloads/Dialboard-Sidebar.zip"
   },
 

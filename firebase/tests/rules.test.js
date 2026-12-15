@@ -246,7 +246,7 @@ test("only admins set permissions, and an invite carries exactly what they picke
 });
 test("someone with the billing permission can read billing, and people set their own notices", async () => {
   await setDoc(doc(as("staff"), W + "billing"), { status: "trial" }); await addSam({ billing_view: true }); await assertSucceeds(getDoc(doc(as("sam"), W + "billing"))); await assertFails(setDoc(doc(as("sam"), W + "billing"), { status: "active" }));
-  const me = doc(as("sam"), "workspaces/callcenter15/members/sam"); await assertSucceeds(updateDoc(me, { notify: { email: false, sms: true, phone: "512-555-0100" } })); await assertFails(updateDoc(me, { notify: { email: "yes" } })); await assertFails(updateDoc(doc(as("maya"), "workspaces/callcenter15/members/sam"), { notify: { sms: true } }));
+  const me = doc(as("sam"), "workspaces/callcenter15/members/sam"); await assertSucceeds(updateDoc(me, { notify: { email: false } })); await assertFails(updateDoc(me, { notify: { email: "yes" } })); await assertFails(updateDoc(doc(as("maya"), "workspaces/callcenter15/members/sam"), { notify: { email: true } }));
 });
 
 // ── single sign-on into Operations ──

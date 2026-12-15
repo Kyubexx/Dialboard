@@ -259,7 +259,7 @@ export async function savePlan(slug, { status, until, locks, addons, seats }, bi
   if (!hasConfig) b.set(ownDoc(slug, "config"), { flags: defaultFlags(), at: serverTimestamp() });
   await b.commit();
 }
-// Where this client's app lives. Operations, TVs, the sidebar and Slack all look it up, so changing it here moves everyone.
+// Where this client's app lives. Operations, TVs, the sidebar and the Android app all look it up, so changing it here moves everyone.
 // newCode replaces the setup code, which cuts off every TV and sidebar still holding the old one.
 export const APP_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,200}\/exec$/;
 export async function saveApp(slug, url, code, newCode) {

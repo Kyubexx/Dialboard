@@ -17,7 +17,6 @@ export const FLAGS = [
   { id: "callbacks", group: "Rep tools", name: "Callbacks", hint: "Reps book callbacks; managers see what's overdue", on: false },
   { id: "chat", group: "Rep tools", name: "Floor chat", hint: "Preset requests from reps to managers", on: false },
   { id: "macros", group: "Rep tools", name: "Macros", hint: "Hotkeys and voice commands in the sidebar", on: false, paid: "extension" },
-  { id: "slackPaste", group: "Sales entry", name: "Add sales from Slack", hint: "Send a sale message from Slack straight into Operations", on: false },
   { id: "dupGuard", group: "Sales entry", name: "Duplicate check", hint: "Asks before saving a sale that looks like one already entered", on: true },
   { id: "extension", group: "Apps", name: "Chrome sidebar", hint: "The rep sidebar next to the dialer", on: false, paid: "extension" },
   { id: "android", group: "Apps", name: "Android app", hint: "Operations on a phone, with alerts", on: false, paid: "android" }
@@ -74,7 +73,7 @@ export const can = (me, perm) => !!me && (me.role === "admin" || !!(me.perms || 
 export const QUESTIONS = [
   { id: "team", q: "What kind of team is it?", a: [["phone", "Phone or inside sales"], ["retail", "Retail or showroom"], ["field", "Field or door to door"], ["other", "Something else"]] },
   { id: "goals", q: "What do you want more of?", multi: true, a: [["volume", "More sales per rep"], ["push", "More of certain products"], ["training", "Better product knowledge"], ["morale", "More energy on the floor"], ["visibility", "Seeing the numbers live"]] },
-  { id: "entry", q: "How do sales get reported today?", a: [["message", "A message in a group chat"], ["slack", "A message in Slack"], ["manager", "Reps tell a manager"], ["crm", "They're in our CRM"]] },
+  { id: "entry", q: "How do sales get reported today?", a: [["message", "A message in another group chat"], ["slack", "A message in a Slack channel"], ["manager", "Reps tell a manager"], ["crm", "They're in our CRM"]] },
   { id: "fun", q: "How much of a game should it be?", a: [["numbers", "Just the numbers"], ["some", "Numbers and recognition"], ["full", "The full game show"]] },
   { id: "prizes", q: "Do you give out prizes?", a: [["none", "Not right now"], ["gifts", "Gifts or perks"], ["cash", "Cash or gift cards"]] },
   { id: "stock", q: "Do you track targets or stock by product?", a: [["yes", "Yes"], ["no", "No"]] },
@@ -93,7 +92,6 @@ export function flagsFromAnswers(x) {
   f.bingo = x.fun === "full" || (x.fun === "some" && goals.includes("push"));
   f.incentives = x.prizes === "gifts" || x.prizes === "cash";
   f.inventory = x.stock === "yes";
-  f.slackPaste = x.entry === "slack";
   f.scripts = x.team === "phone" && x.desk === "computer";
   f.callbacks = x.team === "phone";
   f.chat = x.desk === "computer";
