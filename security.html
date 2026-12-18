@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#fafafc">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Report · Dialboard</title>
+<meta name="description" content="How Dialboard protects your sales floor's data: where it's kept, who can see it, how sign-ins work, what the Chrome panel can access, and what we don't have yet.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=9">
+<style>
+html{scroll-behavior:smooth}.sr main{width:min(1120px,100% - 40px);margin:0 auto;padding:clamp(40px,7vw,84px) 0 60px}
+.sr h1{font-size:clamp(42px,7vw,80px);letter-spacing:-.055em;line-height:1;max-width:11em;text-wrap:balance}
+.sr .lead{font-size:clamp(18px,2vw,21px);line-height:1.6;color:#2a2b38;max-width:680px;margin-top:22px}.sr .upd{color:var(--sub);margin-top:16px;font-size:15px}
+.sr .short{background:#101018;color:#fff;border-radius:30px;padding:clamp(26px,4vw,44px);margin-top:40px}.sr .short h2{font-size:26px;letter-spacing:-.03em}.sr .short ul{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}.sr .short li{line-height:1.5;padding-left:28px;position:relative}.sr .short li:before{content:"✓";position:absolute;left:0;color:var(--lime);font-weight:800}.sr .short li.no:before{content:"!";color:var(--sun);left:5px}
+.sr .cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:64px;margin-top:56px}
+.sr nav.toc{position:sticky;top:24px;align-self:start;font-size:15px}.sr .toc b{display:block;margin-bottom:8px}.sr .toc ol{list-style:none;margin:0;padding:0}.sr .toc a{display:block;padding:6px 0;color:var(--sub);text-decoration:none;font-weight:600;line-height:1.35}.sr .toc a:hover{color:var(--ink)}
+.sr .doc{font-size:17px;line-height:1.7;color:#2a2b38;min-width:0}.sr section{scroll-margin-top:24px}.sr section+section{margin-top:56px}
+.sr .doc h2{font-size:clamp(26px,3vw,32px);letter-spacing:-.035em;line-height:1.2;color:var(--ink);margin-bottom:14px}.sr .doc h3{font-size:19px;letter-spacing:-.015em;color:var(--ink);margin:26px 0 8px}
+.sr .doc p+p,.sr .tw+p,.sr .doc ul+p{margin-top:14px}.sr .doc ul{margin:10px 0 0;padding-left:22px}.sr .doc li{margin-top:7px}.sr .doc li::marker{color:var(--blue)}.sr .doc a{color:var(--blue);font-weight:600}.sr .doc b{color:var(--ink)}
+.sr .tw{overflow-x:auto;margin-top:16px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}.sr table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.5}.sr th,.sr td{text-align:left;vertical-align:top;padding:14px 18px}.sr thead th{font-size:14px;color:var(--sub);font-weight:700}.sr tbody tr{border-top:1px solid var(--line)}.sr tbody th{font-weight:700;color:var(--ink);width:34%}
+.sr footer{border-top:1px solid var(--line);padding:26px 0;color:var(--sub);font-size:14px}.sr footer div{width:min(1120px,100% - 40px);margin:0 auto;display:flex;gap:10px 18px;flex-wrap:wrap}.sr footer a{color:var(--sub)}
+@media(max-width:860px){.sr .cols{grid-template-columns:1fr;gap:36px;margin-top:36px}.sr nav.toc{position:static;background:var(--soft);border-radius:22px;padding:20px 22px}.sr .short ul{grid-template-columns:1fr}}
+@media(max-width:560px){.sr table,.sr tbody,.sr tr,.sr tbody th,.sr td{display:block;width:100%}.sr thead{display:none}.sr tbody th{width:100%;padding:16px 18px 0}.sr td{padding:4px 18px 0}.sr td:last-child{padding-bottom:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.sr .toc,.sr .top,.sr footer{display:none}.sr .cols{display:block}.sr .short{background:#fff;color:#000;border:1px solid #999}}
+</style>
+</head>
+<body class="sr">
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+  <span class="grow"></span><a class="link" href="/login">Log in</a>
+</div></header>
+<main>
+  <h1>How Dialboard protects your data.</h1>
+  <p class="lead">This is for the person who has to say yes: the owner, the manager or the IT team. It covers what protects your data, who can see it, and what we don't have yet.</p>
+  <p class="upd">December 16, 2026 · Covers Dialboard 2.6, Sideboard 2.2 and Dialboard Mobile 1.0 · Written by Dialboard, not an outside auditor</p>
+  <div class="short"><h2>The short version</h2><ul>
+    <li>Every company gets its own database and its own copy of the app.</li><li>Data is encrypted while it moves and while it's stored.</li>
+    <li>Passwords are never stored as typed.</li><li>Admins choose what each person can see and do.</li>
+    <li>Stripe handles cards. We never see the number.</li><li>We never sell your data.</li>
+    <li class="no">We don't have SOC 2 or an outside audit yet.</li><li class="no">Don't store medical, card or Social Security numbers in Dialboard.</li></ul></div>
+  <div class="cols"><nav class="toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#where">Where your data is kept</a></li><li><a href="#encryption">Encryption</a></li><li><a href="#signin">Signing in</a></li><li><a href="#permissions">Who can see and do what</a></li><li><a href="#staff">What Dialboard can see</a></li><li><a href="#sideboard">What Sideboard can access in Chrome</a></li><li><a href="#android">Dialboard Mobile</a></li><li><a href="#crm">CRM connections</a></li><li><a href="#testing">How we test it</a></li><li><a href="#providers">Companies we rely on</a></li><li><a href="#keeping">Keeping and deleting data</a></li><li><a href="#limits">What we don't have yet</a></li><li><a href="#yours">What you can do</a></li><li><a href="#report">Report a problem</a></li></ol></nav><div class="doc"><section id="where"><h2>1. Where your data is kept</h2><p>Dialboard has two parts, and each keeps its own kind of data.</p><div class="tw"><table><thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">How companies are kept apart</th></tr></thead><tbody><tr><th scope="row">Accounts, teams, permissions, plans</th><td>Google Cloud Firestore and Firebase Authentication</td><td>Access rules on Google's servers check every read and every change</td></tr><tr><th scope="row">Sales, products, scores, rep logins, scripts, callbacks</th><td>An online database hosted by Google</td><td>Every company gets a separate database and a separate copy of the app</td></tr><tr><th scope="row">Macros and Sideboard settings</th><td>The rep's own Chrome, with a backup in the company's database</td><td>Tied to that rep's login</td></tr><tr><th scope="row">Payments</th><td>Stripe</td><td>Card numbers never reach Dialboard</td></tr></tbody></table></div>
+<p>The databases are held in Dialboard's Google account, so we can set them up and support them. Your floor data isn't mixed in with anyone else's.</p></section><section id="encryption"><h2>2. Encryption</h2><div class="tw"><table><thead><tr><th scope="col">When</th><th scope="col">What protects it</th></tr></thead><tbody><tr><th scope="row">Moving between your devices and Dialboard</th><td>HTTPS on every connection. The Android app refuses connections that aren't encrypted</td></tr><tr><th scope="row">Stored accounts and permissions</th><td>Encrypted at rest by Google</td></tr><tr><th scope="row">Stored floor data</th><td>Encrypted at rest by Google, with AES-256</td></tr><tr><th scope="row">Card numbers</th><td>Handled and encrypted by Stripe. We never receive them</td></tr></tbody></table></div>
+<p>This isn't end-to-end encryption. Dialboard has to be able to read your sales to put them on the board.</p></section><section id="signin"><h2>3. Signing in</h2><h3>Managers and admins</h3>
+<ul><li>Sign in with Google, or with an email and a password of at least 10 characters.</li>
+<li>The email address has to be confirmed before the account can open or create anything.</li>
+<li>Passwords are handled by Google's sign-in service. Dialboard never sees or stores them.</li>
+<li>Changing a password signs that account out on every other device.</li>
+<li>If you sign in with Google, your Google account's own protections apply, including 2-step verification.</li></ul>
+<h3>Reps using Sideboard</h3>
+<ul><li>An admin makes a username and password for each rep. Passwords need at least 8 characters.</li>
+<li>We store a random salt and a one-way hash, never the password. The hash is SHA-256, repeated 600 more times to slow down guessing.</li>
+<li>After 5 wrong passwords in 10 minutes, that username is locked for 10 minutes. Even the right password doesn't work during the lock.</li>
+<li>Giving a rep a new password signs out their old sessions.</li></ul>
+<h3>TVs</h3>
+<ul><li>A new screen shows a pairing code and nothing else until someone with permission approves it.</li>
+<li>Any screen can be signed out from Operations.</li></ul>
+<h3>How long sign-ins last</h3><div class="tw"><table><thead><tr><th scope="col">Sign-in</th><th scope="col">Lasts up to</th></tr></thead><tbody><tr><th scope="row">Operations</th><td>12 hours. It also ends a couple of minutes after the page is closed</td></tr><tr><th scope="row">Pass from the website into Operations</th><td>Has to be used within 3 minutes, and only works once</td></tr><tr><th scope="row">Desk games</th><td>14 hours</td></tr><tr><th scope="row">Sideboard, for a rep</th><td>30 days, or until an admin changes or removes the login</td></tr><tr><th scope="row">Phone alerts on Android</th><td>30 days. They can only read new sales and open requests, never customer details</td></tr><tr><th scope="row">TVs</th><td>Until someone signs the screen out</td></tr></tbody></table></div>
+<p>Sessions use long random keys. The server stores a hash of each key instead of the key itself.</p></section><section id="permissions"><h2>4. Who can see and do what</h2><p>Admins can do everything in their own company. Everyone else starts with no permissions, and an admin switches on what they need. There are 18 separate permissions, including:</p>
+<ul><li>Seeing, adding, editing and deleting sales, each on its own</li><li>Seeing reports, and exporting them</li><li>Approving screens</li><li>Editing reps, products, scripts and settings</li><li>Seeing billing</li></ul>
+<p>The server checks these, not just the page. Hiding a button isn't what protects your data.</p>
+<h3>When you remove someone</h3>
+<p>Operations checks each manager's access again about every 5 minutes. If they were removed or their permissions changed, their pass stops working. If Google can't be reached to check, a signed-in manager can keep working for up to 30 minutes.</p>
+<h3>Joining a company</h3>
+<p>Someone with your company's email domain can ask to join, but sees nothing until an admin approves them. An invite only works for the exact email address it was sent to.</p></section><section id="staff"><h2>5. What Dialboard can see</h2><p>You should know this before you put your data in any product, so here it is plainly.</p>
+<ul><li>Dialboard staff can open a company's workspace and floor data. We need that to set you up, fix problems and answer support requests.</li>
+<li>Staff access is limited to one named account, and it's checked on the server.</li>
+<li>We only look when we're setting up, supporting or fixing your Dialboard, or when you ask.</li>
+<li>We can't see your password or your card number.</li>
+<li>We don't sell your data, use it for ads, or use it to train outside AI models.</li></ul></section><section id="sideboard"><h2>6. What Sideboard can access in Chrome</h2><p>Sideboard asks Chrome for broad permissions, so your IT team should know why.</p><div class="tw"><table><thead><tr><th scope="col">Chrome permission</th><th scope="col">Why it's needed</th></tr></thead><tbody><tr><th scope="row">Read and change websites</th><td>To work beside any dialer, show pop-ups, and run the macros a rep sets up</td></tr><tr><th scope="row">Debugger</th><td>Only to press keys for macros that need real key presses, like paste. Chrome shows a banner while it's in use</td></tr><tr><th scope="row">Clipboard</th><td>To copy a phone number or note, and to paste in macros</td></tr><tr><th scope="row">Tabs, scripting, side panel</th><td>To open the panel and know which tab is in front</td></tr><tr><th scope="row">Storage and identity</th><td>To keep settings and to sign managers in</td></tr></tbody></table></div>
+<h3>What it reads</h3>
+<ul><li><b>For the call script:</b> while the panel is open, it looks at the dialer tab for the customer's name, business and phone number, and the rep's name. Those stay in the rep's browser unless the rep saves a callback.</li>
+<li><b>For macros and screen watchers:</b> it looks at the page for the words or buttons the rep picked. This happens on the rep's computer.</li></ul>
+<h3>What it doesn't do</h3>
+<ul><li>It doesn't record calls, take screenshots or keep browsing history.</li><li>It doesn't send the pages you visit to Dialboard.</li></ul>
+<h3>Voice commands</h3>
+<p>Voice commands are off until a rep turns them on. When they're on, they use Chrome's built-in speech recognition, and <b>Chrome may send microphone audio to Google to turn it into text.</b> Dialboard doesn't receive or save the audio. If your company has rules about call audio, leave this off. Admins can switch off macros, which include voice commands.</p></section><section id="android"><h2>7. Dialboard Mobile</h2><ul><li>It asks for internet access, notifications, and permission to restart alerts after the phone reboots. It doesn't ask for contacts, location, camera, microphone or files.</li>
+<li>It only uses encrypted connections.</li><li>Its data is left out of Android's automatic backups.</li><li>Managers sign in through getdialboard.com, with the same permissions they have everywhere else.</li></ul></section><section id="crm"><h2>8. CRM connections</h2><ul><li>Dialboard only reads from your CRM: deals marked won, and your users' names and emails. It never changes anything there.</li>
+<li>The key is kept in your company's own copy of Dialboard. After you save it, pages only ever show its last 4 characters.</li>
+<li>Disconnecting deletes the key.</li>
+<li>If you use a private link instead, treat it like a password. You can replace it at any time, and the old one stops working.</li>
+<li>Give Dialboard a key that can only read, if your CRM offers one.</li></ul></section><section id="testing"><h2>9. How we test it</h2><p>Every time the website's code changes, tests run on their own, and we don't publish the change until they pass. 49 of them check the access rules, including that:</p>
+<ul><li>Signed-out visitors can't read company data</li><li>One company can't read another company's workspace, team or links</li><li>Nobody can approve themselves or give themselves permissions</li><li>A sign-in pass can't be faked, and stops working when someone's access changes</li><li>Only Dialboard staff can use staff tools</li></ul>
+</section><section id="providers"><h2>10. Companies we rely on</h2><div class="tw"><table><thead><tr><th scope="col">Provider</th><th scope="col">What for</th><th scope="col">Their security</th></tr></thead><tbody><tr><th scope="row">Google</th><td>Accounts, database, floor data and the app itself</td><td><a href="https://firebase.google.com/support/privacy" rel="noopener">Firebase privacy and security</a></td></tr><tr><th scope="row">Stripe</th><td>Payments</td><td><a href="https://docs.stripe.com/security" rel="noopener">Security at Stripe</a>. Certified PCI Level 1</td></tr><tr><th scope="row">GitHub</th><td>Hosting the website. No floor data</td><td><a href="https://github.com/security" rel="noopener">GitHub security</a></td></tr><tr><th scope="row">Porkbun</th><td>Our domain name</td><td><a href="https://porkbun.com" rel="noopener">porkbun.com</a></td></tr></tbody></table></div>
+<p>Google reports that Cloud Firestore and Firebase Authentication have completed ISO 27001, SOC 1, SOC 2 and SOC 3 reviews. That covers accounts and permissions, not the separate floor databases.</p></section><section id="keeping"><h2>11. Keeping and deleting data</h2><ul><li>While you're a customer, we keep your data so Dialboard works.</li><li>If you ask us to delete it, we do it within 30 days.</li><li>If your service ends, we keep it for at least 30 days in case you come back, and delete it within 60 days.</li><li>We keep payment and tax records as long as the law requires.</li></ul><p>The <a href="/privacy">Privacy Policy</a> covers everything we collect and your choices.</p></section><section id="limits"><h2>12. What we don't have yet</h2><p>Dialboard is a new, small business. If any of these are a must for your company, talk to us before you buy.</p>
+<ul><li><b>No company single sign-on</b> such as Okta or SAML.</li>
+<li><b>Rep password hashing has a limit.</b> Ours is slowed down, but not as much as tools made only for passwords, like bcrypt or Argon2. Give reps a password they don't use anywhere else.</li>
+<li><b>Not for regulated records.</b> Don't put Social Security numbers, card or bank numbers, medical information or passwords into Dialboard. We don't claim HIPAA compliance, and we don't sign business associate agreements.</li></ul></section><section id="yours"><h2>13. What you can do</h2><ul><li>Have managers sign in with Google, with 2-step verification on.</li><li>Give each person only the permissions they need.</li><li>Give every rep their own login. Don't share one.</li><li>Remove people the day they leave.</li><li>Sign out screens you no longer use.</li><li>Keep customer details in callbacks to a name, a number and a short note.</li><li>Check your own rules before turning on voice commands.</li></ul></section><section id="report"><h2>14. Report a problem</h2><p>If you find a security problem, email <a href="mailto:hello@getdialboard.com?subject=Security">hello@getdialboard.com</a> with the subject "Security." Tell us what you found and how to see it happen.</p>
+<p>Please don't open, change or save anyone else's data, and don't do anything that slows Dialboard down for others. Give us a chance to fix it before you share it.</p>
+<h3>If something goes wrong</h3><p>If a breach affects your company's data, we'll tell your admins promptly: what happened, what data was involved, and what we're doing about it.</p></section></div></div>
+</main>
+<footer><div><a href="/">Home</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/eula">App license</a><a href="/status">Status</a><a href="mailto:hello@getdialboard.com">hello@getdialboard.com</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,8 @@
+name = "dialboard-edge"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+routes = [{ pattern = "*.getdialboard.com/*", zone_name = "getdialboard.com" }]
+
+[vars]
+DOMAIN = "getdialboard.com"
+FIREBASE_PROJECT = "dialboard-9db47"

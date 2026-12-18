@@ -1,0 +1,408 @@
+rules_version = '2';
+
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function confirmed() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('^[^@\\s"]+@[^@\\s"]+$');
+    }
+    function codeOk() {
+      let mine = /databases/$(db)/documents/twostep/$(request.auth.uid);
+      return !exists(mine) || get(mine).data.on != true
+        || get(mine).data.get('ok', {}).get(string(request.auth.token.auth_time), timestamp.value(0)) > request.time;
+    }
+    function verified() { return confirmed() && codeOk(); }
+    function justSignedIn() { return request.auth.token.auth_time > request.time.toMillis() / 1000 - 300; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function myDomain() { return myEmail().split('@')[1]; }
+
+    function platformAdmin() {
+      return verified() && myEmail() in ['hello@getdialboard.com'];
+    }
+
+    function sharedDomain(d) {
+      return d in ['gmail.com', 'googlemail.com', 'yahoo.com', 'ymail.com', 'rocketmail.com', 'outlook.com',
+        'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me',
+        'protonmail.com', 'pm.me', 'gmx.com', 'gmx.us', 'mail.com', 'yandex.com', 'zoho.com', 'zohomail.com',
+        'tutanota.com', 'fastmail.com', 'hey.com', 'comcast.net', 'att.net', 'verizon.net', 'sbcglobal.net',
+        'bellsouth.net', 'cox.net', 'charter.net', 'earthlink.net', 'duck.com'];
+    }
+    function disposable(d) {
+      return d in ['10minutemail.com', '10minutemail.net', '20minutemail.com', '33mail.com', '1secmail.com', '1secmail.net',
+        '1secmail.org', 'burnermail.io', 'byom.de', 'cock.li', 'crazymailing.com', 'discard.email',
+        'discardmail.com', 'dispostable.com', 'disposablemail.com', 'dropmail.me', 'emailondeck.com', 'emailtemporanea.net',
+        'fakeinbox.com', 'fakemail.net', 'fakemailgenerator.com', 'getairmail.com', 'getnada.com', 'grr.la',
+        'guerrillamail.biz', 'guerrillamail.com', 'guerrillamail.de', 'guerrillamail.info', 'guerrillamail.net', 'guerrillamail.org',
+        'guerrillamailblock.com', 'harakirimail.com', 'inboxkitten.com', 'incognitomail.com', 'jetable.org', 'linshiyouxiang.net',
+        'luxusmail.org', 'mail-temp.com', 'mail-temporaire.fr', 'mail.tm', 'mailcatch.com', 'maildrop.cc',
+        'mailexpire.com', 'mailinator.com', 'mailinator.net', 'mailinator2.com', 'mailnesia.com', 'mailnull.com',
+        'mailpoof.com', 'mailsac.com', 'mintemail.com', 'moakt.cc', 'moakt.com', 'mohmal.com',
+        'mytemp.email', 'mytrashmail.com', 'nada.email', 'nowmymail.com', 'owlymail.com', 'sharklasers.com',
+        'smailpro.com', 'spam4.me', 'spambox.us', 'spambog.com', 'spamgourmet.com', 'spamspot.com',
+        'temp-mail.io', 'temp-mail.org', 'temp-mail.ru', 'tempail.com', 'tempinbox.com', 'tempmail.com',
+        'tempmail.dev', 'tempmail.net', 'tempmail.plus', 'tempmailaddress.com', 'tempmailo.com', 'tempr.email',
+        'tempsky.com', 'throwam.com', 'throwawaymail.com', 'tmail.ws', 'tmailor.com', 'tmpmail.net',
+        'tmpmail.org', 'trash-mail.com', 'trashmail.com', 'trashmail.de', 'trashmail.io', 'trashmail.me',
+        'trashmail.net', 'trbvm.com', 'wegwerfmail.de', 'wegwerfmail.net', 'wegwerfmail.org', 'yopmail.com',
+        'yopmail.fr', 'yopmail.net'];
+    }
+    function claimKey() { return sharedDomain(myDomain()) ? myEmail() : myDomain(); }
+
+    function okSlug(s) {
+      return s.matches('^[a-z0-9]([a-z0-9-]{1,28})[a-z0-9]$')
+        && !(s in ['login', 'signup', 'app', 'admin', 'api', 'assets', 'css', 'js', 'www', 'help', 'support',
+          'about', 'pricing', 'terms', 'privacy', 'security', 'blog', 'docs', 'status', 'dashboard',
+          'settings', 'account', 'index', 'firebase', 'apps-script', 'dialboard', 'getdialboard',
+          'sso', 'tv', 'hooks', 'eula', 'unclaimed', 'legal', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'slack', 'floor', 'downloads',
+          'staging', 'dev', 'test', 'demo', 'billing', 'team', 'crm', 'operations', 'verify']);
+    }
+
+    function memberDoc(ws) { return /databases/$(db)/documents/workspaces/$(ws)/members/$(request.auth.uid); }
+    function isMember(ws) {
+      return verified() && exists(memberDoc(ws)) && get(memberDoc(ws)).data.status == 'active';
+    }
+    function isAdmin(ws) {
+      return isMember(ws) && get(memberDoc(ws)).data.role == 'admin';
+    }
+    function memberPerms(ws) { return get(memberDoc(ws)).data.get('perms', {}); }
+    function okPerms(p) { return p is map && p.size() <= 40; }
+    function shortStr(v, max) { return v is string && v.size() <= max; }
+    function okName(n) { return shortStr(n, 80) && n.size() > 1 && !n.matches('(?s).*://.*'); }
+    function okNotify(n) { return n is map && n.keys().hasOnly(['email']) && n.get('email', true) is bool; }
+    function okLink(data, k) {
+      return !(k in data) || data[k] == '' || (shortStr(data[k], 400) && data[k].matches('^https://[^\\s"<>]+$'));
+    }
+
+    function accessOk(a) {
+      return a.status == 'active' || (a.status in ['trial', 'past_due'] && a.until > request.time);
+    }
+
+    match /slugs/{slug} {
+      allow get: if true;
+      allow create: if verified() && okSlug(slug)
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time
+        && !exists(/databases/$(db)/documents/workspaces/$(slug)) && !exists(/databases/$(db)/documents/aliases/$(slug))
+        && getAfter(/databases/$(db)/documents/workspaces/$(slug)).data.createdBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if platformAdmin();
+    }
+
+    match /aliases/{slug} {
+      allow get: if true;
+      allow create: if isAdmin(request.resource.data.ws) && okSlug(slug)
+        && request.resource.data.keys().hasOnly(['ws', 'at']) && request.resource.data.at == request.time
+        && !exists(/databases/$(db)/documents/slugs/$(slug))
+        && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.ws)).data.get('address', '') == slug;
+      allow list, delete: if platformAdmin();
+    }
+
+    function nameKey(n) { return n.lower().replace('[^a-z0-9]+', ''); }
+    match /names/{key} {
+      allow get: if verified();
+      allow list: if platformAdmin();
+      allow create: if (isAdmin(request.resource.data.ws) || platformAdmin()) && request.resource.data.keys().hasOnly(['ws'])
+        && key == nameKey(getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.ws)).data.name);
+      allow delete: if platformAdmin() || (isAdmin(resource.data.ws) && key != nameKey(getAfter(/databases/$(db)/documents/workspaces/$(resource.data.ws)).data.name));
+    }
+
+    match /domains/{domain} {
+      allow get: if (verified() && domain in [myDomain(), myEmail()]) || platformAdmin();
+      allow create: if verified() && domain == claimKey() && !disposable(myDomain())
+        && request.resource.data.keys().hasOnly(['slug'])
+        && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.slug)).data.createdBy == request.auth.uid
+        && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.slug)).data.domain == domain;
+      allow update, delete: if platformAdmin();
+    }
+
+    match /invites/{email} {
+      allow get: if (verified() && email == myEmail()) || platformAdmin()
+        || (resource != null && isAdmin(resource.data.slug));
+      allow list: if platformAdmin() || isAdmin(resource.data.slug);
+      function stale() {
+        let old = /databases/$(db)/documents/workspaces/$(resource.data.slug);
+        return !exists(old) || get(old).data.approved != true;
+      }
+      allow create, update: if (resource == null || (resource.data.slug != request.resource.data.slug && stale()
+          && get(/databases/$(db)/documents/workspaces/$(request.resource.data.slug)).data.approved == true))
+        && email == email.lower() && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.keys().hasOnly(['slug', 'invitedBy', 'at', 'perms'])
+        && okPerms(request.resource.data.get('perms', {}))
+        && request.resource.data.invitedBy == request.auth.uid
+        && request.resource.data.at == request.time
+        && (isAdmin(request.resource.data.slug) || platformAdmin());
+      allow delete: if (verified() && email == myEmail()) || platformAdmin()
+        || isAdmin(resource.data.slug);
+    }
+
+    match /twostep/{uid} {
+      allow get: if confirmed() && uid == request.auth.uid;
+      allow delete: if platformAdmin()
+        || (verified() && uid == request.auth.uid && justSignedIn());
+      allow list, create, update: if false;
+    }
+
+    match /users/{uid} {
+      allow get: if verified() && uid == request.auth.uid;
+      allow create, update: if verified() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['workspace'])
+        && shortStr(request.resource.data.workspace, 30);
+      allow delete: if verified() && uid == request.auth.uid;
+    }
+
+    match /workspaces/{ws} {
+      allow get: if isMember(ws) || platformAdmin()
+        || (verified() && resource.data.domain == myDomain());
+      allow list: if platformAdmin();
+
+      allow create: if verified() && okSlug(ws) && !disposable(myDomain())
+        && request.resource.data.keys().hasOnly(['name', 'domain', 'createdBy', 'createdAt', 'size', 'approved'])
+        && request.resource.data.approved == false
+        && okName(request.resource.data.name)
+        && request.resource.data.domain == claimKey()
+        && request.resource.data.createdBy == request.auth.uid
+        && shortStr(request.resource.data.size, 20)
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(db)/documents/slugs/$(ws))
+        && getAfter(/databases/$(db)/documents/domains/$(claimKey())).data.slug == ws
+        && getAfter(/databases/$(db)/documents/workspaces/$(ws)/members/$(request.auth.uid)).data.role == 'admin';
+
+      allow update: if ((isAdmin(ws) || platformAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'size', 'address', 'moves'])
+          && (request.resource.data.name == resource.data.name || okName(request.resource.data.name))
+          && (request.resource.data.name == resource.data.name || nameKey(request.resource.data.name) == ''
+            || getAfter(/databases/$(db)/documents/names/$(nameKey(request.resource.data.name))).data.ws == ws)
+          && (request.resource.data.get('address', '') == resource.data.get('address', '')
+            ? request.resource.data.get('moves', 0) == resource.data.get('moves', 0)
+            : request.resource.data.moves == resource.data.get('moves', 0) + 1 && request.resource.data.moves <= 5
+              && (request.resource.data.address == ws || getAfter(/databases/$(db)/documents/aliases/$(request.resource.data.address)).data.ws == ws)))
+        || (isAdmin(ws) && justSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lead']) && shortStr(request.resource.data.lead, 128))
+        || (isAdmin(ws) && justSignedIn() && resource.data.get('closed', null) == null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+          && request.resource.data.closed.keys().hasOnly(['at']) && request.resource.data.closed.at == request.time)
+        || (platformAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed']) && request.resource.data.closed == null)
+        || (platformAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'declined'])
+          && request.resource.data.approved is bool
+          && (request.resource.data.get('declined', null) == null
+            || (request.resource.data.approved == false && request.resource.data.declined.keys().hasOnly(['reason', 'at'])
+              && shortStr(request.resource.data.declined.reason, 600) && request.resource.data.declined.at == request.time)));
+      allow delete: if platformAdmin();
+
+      match /members/{uid} {
+        allow get: if (verified() && uid == request.auth.uid) || isMember(ws) || platformAdmin();
+        allow list: if isMember(ws) || platformAdmin();
+
+        allow create: if verified() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'status', 'at', 'perms'])
+          && request.resource.data.email == myEmail()
+          && shortStr(request.resource.data.name, 80)
+          && request.resource.data.at == request.time
+          && (
+            (!exists(/databases/$(db)/documents/workspaces/$(ws))
+              && getAfter(/databases/$(db)/documents/workspaces/$(ws)).data.createdBy == request.auth.uid
+              && request.resource.data.role == 'admin' && request.resource.data.status == 'active'
+              && !('perms' in request.resource.data))
+            || (get(/databases/$(db)/documents/workspaces/$(ws)).data.domain == myDomain()
+              && get(/databases/$(db)/documents/workspaces/$(ws)).data.get('closed', null) == null
+              && request.resource.data.role == 'member' && request.resource.data.status == 'pending'
+              && !('perms' in request.resource.data))
+            || (exists(/databases/$(db)/documents/invites/$(myEmail()))
+              && get(/databases/$(db)/documents/invites/$(myEmail())).data.slug == ws
+              && request.resource.data.role == 'member' && request.resource.data.status == 'active'
+              && request.resource.data.get('perms', {}) == get(/databases/$(db)/documents/invites/$(myEmail())).data.get('perms', {}))
+          );
+
+        allow update: if ((isAdmin(ws) || platformAdmin()) && uid != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status', 'perms'])
+            && request.resource.data.role in ['admin', 'member']
+            && request.resource.data.status in ['active', 'pending']
+            && okPerms(request.resource.data.get('perms', {})))
+          || (verified() && uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'notify'])
+            && shortStr(request.resource.data.name, 80) && okNotify(request.resource.data.get('notify', {})));
+
+        function handedOn() {
+          let w = getAfter(/databases/$(db)/documents/workspaces/$(ws)).data;
+          return w.get('closed', null) != null
+            || (w.get('lead', '') != '' && w.lead != uid
+              && getAfter(/databases/$(db)/documents/workspaces/$(ws)/members/$(w.lead)).data.role == 'admin'
+              && getAfter(/databases/$(db)/documents/workspaces/$(ws)/members/$(w.lead)).data.status == 'active');
+        }
+        allow delete: if platformAdmin() || (isAdmin(ws) && uid != request.auth.uid)
+          || (verified() && uid == request.auth.uid && (resource.data.role != 'admin' || (justSignedIn() && handedOn())));
+      }
+
+      match /private/links {
+        allow get: if (isMember(ws) && get(/databases/$(db)/documents/workspaces/$(ws)).data.approved == true) || platformAdmin();
+        allow create, update: if platformAdmin()
+          && request.resource.data.keys().hasOnly(['ops', 'display', 'panel', 'code'])
+          && shortStr(request.resource.data.get('code', ''), 40)
+          && okLink(request.resource.data, 'ops') && okLink(request.resource.data, 'display') && okLink(request.resource.data, 'panel');
+        allow delete: if platformAdmin();
+      }
+
+      match /private/billing {
+        allow get: if isAdmin(ws) || platformAdmin() || (isMember(ws) && memberPerms(ws).get('billing_view', false) == true);
+        allow create, update: if platformAdmin()
+          && request.resource.data.keys().hasOnly(['plan', 'status', 'price', 'renews', 'payLink', 'note'])
+          && (!('status' in request.resource.data) || request.resource.data.status in ['trial', 'active', 'past_due', 'canceled'])
+          && (!('plan' in request.resource.data) || shortStr(request.resource.data.plan, 60))
+          && (!('price' in request.resource.data) || shortStr(request.resource.data.price, 40))
+          && (!('renews' in request.resource.data) || shortStr(request.resource.data.renews, 20))
+          && (!('note' in request.resource.data) || shortStr(request.resource.data.note, 300))
+          && okLink(request.resource.data, 'payLink');
+        allow delete: if platformAdmin();
+      }
+
+      match /private/config {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create, update: if (isAdmin(ws) || platformAdmin())
+          && request.resource.data.keys().hasOnly(['flags', 'at'])
+          && request.resource.data.flags is map && request.resource.data.flags.size() <= 60
+          && request.resource.data.at == request.time;
+        allow delete: if platformAdmin();
+      }
+
+      match /private/access {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create, update: if platformAdmin()
+          && request.resource.data.keys().hasOnly(['status', 'until', 'locks', 'addons', 'seats', 'at'])
+          && request.resource.data.keys().hasAll(['status', 'until', 'locks', 'addons', 'seats'])
+          && request.resource.data.status in ['trial', 'active', 'past_due', 'canceled']
+          && request.resource.data.until is timestamp
+          && request.resource.data.locks is map && request.resource.data.locks.size() <= 60
+          && request.resource.data.addons is list && request.resource.data.addons.hasOnly(['android', 'extension'])
+          && request.resource.data.seats is int && request.resource.data.seats >= 1 && request.resource.data.seats <= 50;
+        allow delete: if platformAdmin();
+      }
+
+      match /private/onboarding {
+        allow get: if isAdmin(ws) || platformAdmin();
+        allow create, update: if (isAdmin(ws) || platformAdmin())
+          && request.resource.data.keys().hasOnly(['answers', 'at'])
+          && request.resource.data.answers is map && request.resource.data.answers.size() <= 20
+          && request.resource.data.at == request.time;
+        allow delete: if platformAdmin();
+      }
+
+      match /private/brand {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create, update: if (isAdmin(ws) || platformAdmin())
+          && request.resource.data.keys().hasOnly(['icon', 'at']) && request.resource.data.at == request.time
+          && shortStr(request.resource.data.icon, 90000) && request.resource.data.icon.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$');
+        allow delete: if isAdmin(ws) || platformAdmin();
+      }
+
+      match /private/queue {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create: if isAdmin(ws) && get(/databases/$(db)/documents/workspaces/$(ws)).data.approved == false
+          && get(/databases/$(db)/documents/workspaces/$(ws)).data.get('declined', null) == null
+          && request.resource.data.keys().hasOnly(['place', 'at']) && request.resource.data.at == request.time
+          && request.resource.data.place == getAfter(/databases/$(db)/documents/queue/now).data.waiting
+          && getAfter(/databases/$(db)/documents/queue/now).data.by == ws;
+        allow write: if platformAdmin();
+      }
+
+      match /private/prep {
+        allow get: if isAdmin(ws) || platformAdmin();
+        allow create, update: if (isAdmin(ws) || platformAdmin())
+          && request.resource.data.keys().hasOnly(['reps', 'products', 'dialer', 'notes', 'at'])
+          && shortStr(request.resource.data.get('reps', ''), 6000) && shortStr(request.resource.data.get('products', ''), 6000)
+          && shortStr(request.resource.data.get('dialer', ''), 200) && shortStr(request.resource.data.get('notes', ''), 4000)
+          && request.resource.data.at == request.time;
+        allow delete: if platformAdmin();
+      }
+
+      match /private/request {
+        allow get: if isMember(ws) || platformAdmin();
+        allow create, update: if isMember(ws)
+          && request.resource.data.keys().hasOnly(['by', 'have', 'note', 'done', 'reply', 'at'])
+          && request.resource.data.by == myEmail()
+          && shortStr(request.resource.data.have, 20) && shortStr(request.resource.data.note, 600)
+          && request.resource.data.done == false && request.resource.data.reply == ''
+          && request.resource.data.at == request.time;
+        allow update: if platformAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'reply'])
+          && request.resource.data.done is bool && shortStr(request.resource.data.reply, 600);
+        allow delete: if platformAdmin();
+      }
+
+      match /private/staff {
+        allow read, write: if platformAdmin();
+      }
+    }
+
+    match /routes/{code} {
+      allow get: if code.matches('^[a-z0-9]{24}$');
+      allow create, update: if platformAdmin() && code.matches('^[a-z0-9]{24}$')
+        && request.resource.data.keys().hasOnly(['ws', 'url', 'at'])
+        && shortStr(request.resource.data.ws, 30)
+        && request.resource.data.url.matches('^https://script[.]google[.]com/macros/s/[A-Za-z0-9_-]{20,200}/exec$')
+        && request.resource.data.at == request.time;
+      allow delete: if platformAdmin();
+      allow list: if false;
+    }
+
+    match /grants/{id} {
+      function teammate(g) {
+        let m = get(/databases/$(db)/documents/workspaces/$(g.ws)/members/$(g.uid)).data;
+        return m.status == 'active' && g.email == m.email && g.role == m.role && g.perms == m.get('perms', {});
+      }
+      function helper(g) { return g.get('staff', false) == true && g.role == 'admin' && g.perms == {}; }
+      function live(g) {
+        let base = /databases/$(db)/documents/workspaces/$(g.ws);
+        let a = get(/databases/$(db)/documents/workspaces/$(g.ws)/private/access).data;
+        return (helper(g) || teammate(g))
+          && accessOk(a) && g.status == a.status && g.until == a.until && g.locks == a.locks
+          && g.addons == a.addons && g.seats == a.seats
+          && g.flags == get(/databases/$(db)/documents/workspaces/$(g.ws)/private/config).data.flags
+          && get(base).data.approved == true;
+      }
+      allow get: if resource != null && request.time < resource.data.at + duration.value(12, 'h') && live(resource.data);
+      allow create: if verified() && id.matches('^[A-Za-z0-9_-]{43}$')
+        && request.resource.data.keys().hasOnly(['ws', 'uid', 'email', 'name', 'role', 'perms', 'flags', 'locks', 'addons', 'seats', 'status', 'until', 'at', 'staff'])
+        && (!('staff' in request.resource.data) || (platformAdmin() && request.resource.data.email == myEmail()))
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.name, 80)
+        && request.resource.data.at == request.time
+        && live(request.resource.data);
+      allow delete: if resource != null;
+      allow list, update: if false;
+    }
+
+    match /queue/now {
+      allow get: if verified();
+      allow update: if verified() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['waiting', 'by'])
+        && request.resource.data.waiting == resource.data.waiting + 1 && shortStr(request.resource.data.by, 30)
+        && isAdmin(request.resource.data.by)
+        && !exists(/databases/$(db)/documents/workspaces/$(request.resource.data.by)/private/queue)
+        && getAfter(/databases/$(db)/documents/workspaces/$(request.resource.data.by)/private/queue).data.place == request.resource.data.waiting;
+      allow write: if platformAdmin();
+    }
+
+    match /setups/{id} {
+      allow get: if resource != null && request.time < resource.data.at + duration.value(10, 'm');
+      allow create: if platformAdmin() && id.matches('^[A-Za-z0-9_-]{43}$')
+        && request.resource.data.keys().hasOnly(['ws', 'at']) && shortStr(request.resource.data.ws, 30)
+        && exists(/databases/$(db)/documents/workspaces/$(request.resource.data.ws)) && request.resource.data.at == request.time;
+      allow delete: if platformAdmin();
+    }
+
+    match /status/now {
+      allow get: if true;
+      allow create, update: if platformAdmin()
+        && request.resource.data.keys().hasOnly(['parts', 'list', 'latest', 'news', 'at'])
+        && request.resource.data.parts is map && request.resource.data.parts.size() <= 20
+        && request.resource.data.list is list && request.resource.data.list.size() <= 20
+        && request.resource.data.latest is map && request.resource.data.latest.size() <= 6
+        && shortStr(request.resource.data.news, 1000)
+        && request.resource.data.at == request.time;
+      allow delete: if platformAdmin();
+    }
+
+    match /staffcheck/{x} {
+      allow get: if platformAdmin();
+    }
+  }
+}

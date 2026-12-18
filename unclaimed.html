@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#101018">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This page is available · Dialboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9">
+</head>
+<body>
+<main class="center"><div class="card" style="width:min(520px,100%)">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+  <div class="big-icon" style="background:#eaf9c4">📍</div>
+  <h1 id="t">This page is available</h1>
+  <p class="lead" id="d">Nobody has claimed this Dialboard address yet.</p>
+  <a class="btn b-ink b-wide" id="claim" href="/login#signup">Create an account to claim it</a>
+  <p class="swap">Already on a team? <a class="link" href="/login">Sign in</a> · <a class="link" href="/">What's Dialboard?</a></p>
+</div></main>
+<script src="js/config.js?v=11"></script>
+<script type="module">
+import { okSlug, address } from "./js/fb.js";
+const w = String(new URLSearchParams(location.search).get("w") || "").toLowerCase();
+if (okSlug(w)) { document.getElementById("t").textContent = address(w) + " is available"; document.getElementById("claim").href = "/login?claim=" + encodeURIComponent(w) + "#signup"; }
+</script>
+</body>
+</html>

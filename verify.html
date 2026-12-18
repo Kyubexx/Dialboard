@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#101018">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Your account · Dialboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9"><link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-art">
+    <div class="blobs"><i></i><i></i><i></i></div>
+    <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#fff"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#7fb800"/></svg>Dialboard</a>
+    <div><h2>Almost on <span>the board.</span></h2></div>
+    <small>Private to your company. Never sold or shared.</small>
+  </aside>
+  <main class="auth-main"><div class="card">
+    <a class="logo mobile-logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+    <div class="view" id="v-wait"><div class="spin" style="margin:40px auto" role="status" aria-label="One moment"></div></div>
+    <div class="view" id="v-done" hidden>
+      <div class="tick"><svg viewBox="0 0 48 48" width="50" height="50" aria-hidden="true"><path d="M11 25l9 9 18-20" fill="none" stroke="#101018" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h1 id="dTitle" tabindex="-1"></h1><p class="lead" id="dText"></p><a class="btn b-ink b-wide" id="dGo" href="/login"></a>
+    </div>
+    <form class="view" id="v-reset" novalidate hidden>
+      <div class="big-icon" style="background:#eef2ff">🔑</div>
+      <h1>Pick a new password</h1><p class="lead">For <b id="rWho"></b></p>
+      <label class="field">New password<span class="pw"><input class="inp" name="pass" type="password" autocomplete="new-password" minlength="10"><button type="button" id="peek">Show</button></span></label>
+      <p class="hint">At least 10 characters, with a number or a capital.</p>
+      <div class="err" id="rErr" role="alert"></div>
+      <button class="btn b-ink b-wide" type="submit">Save password</button>
+    </form>
+    <div class="view" id="v-bad" hidden>
+      <div class="big-icon" style="background:#ffe6d4">⌛</div>
+      <h1 id="bTitle" tabindex="-1">That link doesn't work any more</h1><p class="lead" id="bText"></p><a class="btn b-ink b-wide" id="bGo" href="/login">Get a new link</a>
+    </div>
+  </div></main>
+</div>
+<script src="js/config.js?v=11"></script>
+<script type="module" src="js/verify.js"></script>
+</body>
+</html>

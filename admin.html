@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#101018">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin · Dialboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9"><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/admin.css?v=6">
+</head>
+<body class="adm">
+<div class="boot" id="loading"><svg viewBox="0 0 32 32" width="64" height="64" role="img" aria-label="Opening admin"><rect x="5" y="15" width="5" height="11" rx="2.5" fill="#2f6bff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff3d8b"/><rect x="22" y="11" width="5" height="15" rx="2.5" fill="#b8ee2c"/></svg></div>
+<div class="center" id="denied" hidden><div class="card"><h1>Page not found</h1><p class="lead">That Dialboard address doesn't exist.</p><a class="btn b-ink" href="/login">Go to my Dialboard</a></div></div>
+
+<aside class="rail" id="rail" hidden>
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect x="5" y="15" width="5" height="11" rx="2.5" fill="#2f6bff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff3d8b"/><rect x="22" y="11" width="5" height="15" rx="2.5" fill="#b8ee2c"/></svg><span>Dialboard</span></a>
+  <nav id="tabs" aria-label="Admin sections"><i class="glide" id="glide"></i>
+    <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 01-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 014 19z"/></svg><span>Home</span><em id="bHome" hidden></em></a>
+    <a href="#companies"><svg viewBox="0 0 24 24"><path d="M4 20.5V6l8-2.5V20.5M12 9l8 2v9.5M2.5 20.5h19M7.5 9h1M7.5 13h1M7.5 17h1M15.5 14h1M15.5 17.5h1"/></svg><span>Companies</span><em id="bCos" hidden></em></a>
+    <a href="#leads"><svg viewBox="0 0 24 24"><path d="M3.5 5.5h5v13h-5zM9.5 5.5h5v9h-5zM15.5 5.5h5v5.5h-5z"/></svg><span>Leads</span><em id="bLeads" hidden></em></a>
+    <a href="#messages"><svg viewBox="0 0 24 24"><path d="M3.5 6h17v12h-17zM4 6.5l8 7 8-7"/></svg><span>Messages</span></a>
+    <a href="#status"><svg viewBox="0 0 24 24"><path d="M3 12.5h4l3-8 4 15 3-7h4"/></svg><span>Status</span><em id="bStatus" hidden></em></a>
+  </nav>
+  <div class="rail-me"><a class="av" id="meAv" href="#account" aria-label="My account"></a><div><b id="meName"></b><a href="#account">My account</a> · <button type="button" id="topOut">Sign out</button></div></div>
+</aside>
+
+<main id="main" hidden>
+  <section class="page" id="t-home">
+    <header class="hd"><div><h1 id="hello"></h1><p id="helloSub"></p></div><button class="btn b-soft" type="button" id="alertsOn" hidden>🔔 Tell me about new companies</button><a class="btn b-soft me-sm" href="#account">🔐 My account</a></header>
+    <div class="tiles4" id="stats"></div>
+    <h2 class="sec">Needs you</h2>
+    <div class="needs" id="needs"></div>
+    <div class="cols">
+      <div class="box"><h3>From lead to customer</h3><p class="sub" id="funnelSub"></p><div class="fun" id="funnel"></div></div>
+      <div class="box"><h3>Features in use</h3><p class="sub">Across live companies</p><div class="bars" id="features"></div></div>
+      <div class="box"><h3>What sign-ups tell us</h3><p class="sub" id="answersSub"></p><div id="answers"></div></div>
+      <div class="box"><h3>Where leads come from</h3><div class="bars" id="sources"></div><p class="sub" id="traffic" style="margin-top:18px"></p></div>
+    </div>
+  </section>
+
+  <section class="page" id="t-companies" hidden>
+    <header class="hd"><div><h1>Companies</h1><p id="coSub"></p></div></header>
+    <div class="barline"><input class="inp find" id="coQ" type="search" placeholder="Find a company or email" aria-label="Find a company"><div class="seg" id="coF" role="group" aria-label="Show"></div></div>
+    <div id="lineBox" hidden><h2 class="sec" style="margin-top:0">Waiting in line</h2><p class="hint" style="margin-bottom:12px">They see their place and can look around while they wait. Move anyone, and their page updates by itself.</p><div class="needs" id="lineList"></div><h2 class="sec">Everyone</h2></div>
+    <div class="cos" id="cos"></div>
+  </section>
+
+  <section class="page" id="t-leads" hidden>
+    <header class="hd"><div><h1>Leads</h1><p id="leadSub"></p></div><div class="acts-r"><button class="btn b-soft" type="button" id="leadMore" aria-haspopup="true">Import, export…</button><button class="btn b-ink" type="button" id="leadAdd">+ Add lead</button></div></header>
+    <div class="barline"><input class="inp find" id="leadQ" type="search" placeholder="Find a name, company, phone or note" aria-label="Find a lead"><div class="seg" id="leadF" role="group" aria-label="Show"></div></div>
+    <div class="stages" id="stages" role="group" aria-label="Stage"></div>
+    <div class="board" id="board"></div>
+    <div class="pager" id="pager" hidden></div>
+  </section>
+
+  <section class="page" id="t-messages" hidden>
+    <header class="hd"><div><h1>Messages</h1><p>Designed emails to your customers' admins.</p></div></header>
+    <div class="compose">
+      <form class="box" id="msgForm" novalidate>
+        <label class="field">Send to<select class="inp" name="to" id="msgTo"></select></label>
+        <div class="field">Start from<div class="chips" id="msgTpl"></div></div>
+        <div id="msgOwn">
+          <label class="field">Kind<select class="inp" name="kind"><option value="update">Product update</option><option value="notice">Account notice</option></select></label>
+          <label class="field">Subject<input class="inp" name="subject" maxlength="140"></label>
+          <label class="field">Message<textarea class="inp" name="text" rows="8" maxlength="5000"></textarea></label>
+          <div class="grid2"><label class="field">Button (optional)<input class="inp" name="blabel" maxlength="40" placeholder="See what's new"></label><label class="field">Button link<input class="inp" name="burl" maxlength="300" placeholder="https://"></label></div>
+        </div>
+        <div class="send"><span id="msgWho" role="status"></span><button class="btn b-ink" type="submit">Send email</button></div><div class="err" id="msgErr" role="alert"></div>
+      </form>
+      <div class="mailbox"><div class="mail-h"><i></i><i></i><i></i><span id="prevS">Preview</span></div><iframe id="prev" title="Email preview" sandbox=""></iframe></div>
+    </div>
+  </section>
+
+  <section class="page" id="t-status" hidden>
+    <header class="hd"><div><h1>Status</h1><p>What customers see at <a class="link" href="/status" target="_blank" rel="noopener">getdialboard.com/status ↗</a></p></div><button class="btn b-ink" type="button" id="stPost">📣 Post a notice</button></header>
+    <div id="stBody"></div>
+  </section>
+</main>
+<div class="veil" id="veil" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden tabindex="-1"></aside>
+<script src="js/config.js?v=11"></script>
+<script type="module" src="js/admin.js?v=13"></script>
+</body>
+</html>

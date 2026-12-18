@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#fafafc">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Dialboard</title>
+<meta name="description" content="Dialboard is new. Kyu Proctor made these tools for his own sales floor, and they helped so much he's sharing them with yours.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9">
+<style>
+.ab main{width:min(1120px,100% - 36px);margin:0 auto;padding:26px 0 70px}
+.ab .hi{position:relative;overflow:hidden;border-radius:36px;background:#ff3d8b;color:#fff;padding:clamp(34px,6.5vw,84px);padding-bottom:clamp(170px,22vw,250px)}
+.ab h1{font-size:clamp(44px,8.6vw,104px);line-height:.98;letter-spacing:-.055em;max-width:9.5em;text-wrap:balance}
+.ab .sky{position:absolute;left:clamp(34px,6.5vw,84px);right:clamp(34px,6.5vw,84px);bottom:0;height:clamp(120px,17vw,200px);display:flex;align-items:flex-end;gap:clamp(8px,1.4vw,18px)}
+.ab .sky i{flex:1;height:calc(var(--h)*1%);border-radius:14px 14px 0 0;background:var(--c);transform-origin:bottom;animation:abUp .8s cubic-bezier(.2,1.2,.3,1) both;animation-delay:calc(var(--n)*70ms)}@keyframes abUp{from{transform:scaleY(0)}}
+@media(max-width:719px){.ab .sky i:nth-child(n+7){display:none}}
+.ab article{max-width:700px;margin:clamp(40px,6vw,76px) auto 0;font-size:clamp(19px,2.1vw,23px);line-height:1.6;letter-spacing:-.012em;font-weight:500;color:#2a2b38}.ab article p+p{margin-top:1.1em}.ab article b{color:#101018;font-weight:800}
+.ab .sig{margin-top:38px;font-size:clamp(34px,5vw,54px);font-weight:800;letter-spacing:-.05em;line-height:1.1;color:#101018}
+.ab .go{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}.ab .go .btn{height:58px;padding:0 28px;font-size:17px;text-decoration:none}
+@media(max-width:520px){.ab .go .btn{width:100%}.ab .hi{border-radius:28px}}@media(prefers-reduced-motion:reduce){.ab .sky i{animation:none}}
+</style>
+</head>
+<body class="ab">
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+  <span class="grow"></span><a class="link" href="/login">Log in</a>
+</div></header>
+<main>
+  <section class="hi"><h1>I made this for my own sales floor.</h1><div class="sky" aria-hidden="true"><i style="--h:38;--c:#101018;--n:0"></i><i style="--h:62;--c:#ffd23f;--n:1"></i><i style="--h:46;--c:#b8ee2c;--n:2"></i><i style="--h:84;--c:#2f6bff;--n:3"></i><i style="--h:70;--c:#101018;--n:4"></i><i style="--h:100;--c:#b8ee2c;--n:5"></i><i style="--h:58;--c:#ffd23f;--n:6"></i><i style="--h:76;--c:#2f6bff;--n:7"></i><i style="--h:44;--c:#101018;--n:8"></i><i style="--h:90;--c:#ffd23f;--n:9"></i></div></section>
+  <article>
+    <p>Hi, I'm <b>Kyu Proctor</b>. I made Dialboard.</p>
+    <p>It didn't start as a product. I was running my own floor, and I kept making little tools to help. A scoreboard, so nobody had to ask who was ahead. A script that sat next to the dialer. A key that did the six clicks I was tired of doing. A party on the TV when somebody closed.</p>
+    <p>They turned out to be super helpful, so I put them all in one place. That's Dialboard.</p>
+    <p><b>We're new.</b> You won't find a big company here. When you write to us, you talk to the person who made it. If something is missing on your floor, tell me, because that's how everything in here got made.</p>
+    <p class="sig">Kyu Proctor</p>
+    <div class="go"><a class="btn b-ink" href="/login#signup">Try it free for 7 days</a><a class="btn b-soft" href="mailto:hello@getdialboard.com">Email me</a></div>
+  </article>
+</main>
+</body>
+</html>

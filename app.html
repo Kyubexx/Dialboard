@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#101018">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dialboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9"><link rel="stylesheet" href="css/ui.css?v=2">
+</head>
+<body>
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+  <span class="crumb" id="crumb"></span>
+  <span class="grow"></span>
+  <div class="me" id="me" hidden style="position:relative"><div class="who"><b id="meName"></b><small id="meEmail"></small></div><button class="av" id="meAv" type="button" title="Your account" aria-haspopup="true" aria-expanded="false"></button>
+    <div class="menu" id="meMenu" hidden><div class="menu-who"><b id="mmName"></b><small id="mmEmail"></small></div><a href="#account" id="mmAcct">🔐 Account</a><a href="/status">📶 Status and version</a><a href="/admin" id="staffLink" hidden>🛠️ Staff admin</a><button type="button" id="topOut">↩ Sign out</button></div></div>
+</div></header>
+
+<div class="center" id="loading"><div class="spin"></div></div>
+
+<div class="center" id="denied" hidden><div class="card">
+  <div class="big-icon" style="background:#ffe6d4">🔒</div>
+  <h1 id="dTitle">No access</h1>
+  <p class="lead" id="dText">This Dialboard belongs to another company.</p>
+  <a class="btn b-ink" href="/login" id="dBtn">Go to my Dialboard</a>
+  <button class="btn b-soft" type="button" id="dOut">Sign out</button>
+</div></div>
+
+<main class="w" id="main" hidden>
+  <section class="hero"><h1 id="hello"></h1><p id="helloSub"></p></section>
+  <nav class="tabs" id="tabs" aria-label="Account sections">
+    <a href="#overview" data-tab="overview">🏠 Overview</a>
+    <a href="#floor" data-tab="floor" id="floorTab" hidden>📝 Your floor</a>
+    <a href="#team" data-tab="team" data-admin>👥 Team</a>
+    <a href="#features" data-tab="features" data-admin>🎚️ Features</a>
+    <a href="#crm" data-tab="crm" data-admin>🔌 CRM</a>
+    <a href="#billing" data-tab="billing" data-admin>💳 Billing</a>
+    <a href="#downloads" data-tab="downloads">⬇️ Downloads</a>
+    <a href="#support" data-tab="support">💬 Support</a>
+    <a href="#account" data-tab="account">🔐 Account</a>
+  </nav>
+
+  <section class="wall" id="wall" hidden>
+    <h2 id="wallT"></h2><p id="wallP"></p>
+    <ul><li>Your sales history</li><li>Products and targets</li><li>Reps and logins</li><li>Games and prizes</li><li>TV setup</li></ul>
+    <div class="row-btns"><a class="btn b-ink" id="wallPay" rel="noopener"></a><a class="btn b-soft" href="#support">Talk to us</a></div>
+  </section>
+
+  <section class="tab" id="t-overview">
+    <div class="line" id="line" hidden>
+      <div class="line-t"><p class="k">Your workspace is being built</p><h2 id="lineT" aria-live="polite">Getting your place…</h2><p id="lineP">We set up and test every workspace by hand, so approval usually takes a few hours. We'll email you the moment yours is ready.</p></div>
+      <div class="queue" id="queue" aria-hidden="true"></div>
+      <div class="todo" id="todo"></div>
+    </div>
+    <div class="banner" id="downBanner" hidden><b>📣</b><div id="downText"></div><a class="btn b-ink" href="/status" style="height:42px;margin-left:auto">See status</a></div>
+    <div class="banner" id="trialBanner" hidden><b>⏳</b><div id="trialText"></div><a class="btn b-ink" href="#billing" id="trialBtn" style="height:42px;margin-left:auto">See billing</a></div>
+    <div class="banner" id="setupBanner" hidden><b>🛠️</b><div>We're setting up your Dialboard. We'll email you as soon as Operations and your TV link are ready. Check your spam folder too, in case it lands there.</div></div>
+    <div class="tiles">
+      <a class="tile t1" id="tOps" target="_blank" rel="noopener"><span class="ic">🎛️</span><b>Operations</b><p>Run the floor: sales, bingo, trivia, requests and reports.</p><span class="go">Open Operations →</span></a>
+      <a class="tile t2" id="tTv" target="_blank" rel="noopener"><span class="ic">📺</span><b>TV display</b><p>Open this on each floor TV, then approve it once from Operations.</p><span class="go">Open the display →</span></a>
+      <a class="tile t3" href="#downloads" id="tDl"><span class="ic">🧭</span><b>Apps</b><p>Sideboard for your reps, and Dialboard Mobile for your phone.</p><span class="go">Get the apps →</span></a>
+    </div>
+    <div class="panel" id="linkPanel">
+      <div class="ph" style="margin-bottom:10px"><div><h2>Your links</h2><p class="sub">Copy these to set up a new TV or share with another manager.</p></div></div>
+      <div class="links" id="linkList"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-floor" hidden>
+    <form class="panel" id="prepForm" style="margin-top:0" novalidate>
+      <div class="ph"><div><h2>Your floor</h2><p class="sub">Tell us what to load in, and it'll be there when you open Dialboard. Skip anything you're not sure about.</p></div></div>
+      <label class="field">Your reps, one on each line<textarea class="inp" name="reps" rows="6" maxlength="6000" placeholder="Sam Patel&#10;Maya Cruz"></textarea></label>
+      <label class="field" style="margin-top:16px">What you sell, with prices<textarea class="inp" name="products" rows="6" maxlength="6000" placeholder="Phones $450&#10;Internet $90"></textarea></label>
+      <label class="field" style="margin-top:16px">Which dialer do you use?<input class="inp" name="dialer" maxlength="200" placeholder="dialer.example.com, or its name"></label>
+      <label class="field" style="margin-top:16px">Call script, rules or anything else<textarea class="inp" name="notes" rows="5" maxlength="4000"></textarea></label>
+      <p class="hint" style="margin-top:12px">Please don't put passwords or customer details here.</p>
+      <div class="err" id="prepErr" style="margin-top:8px"></div>
+      <button class="btn b-ink" type="submit" style="margin-top:16px">Save</button>
+    </form>
+  </section>
+
+  <section class="tab" id="t-team" hidden>
+    <div class="panel" style="margin-top:0">
+      <div class="ph"><div><h2>Your team</h2><p class="sub">Managers sign in here and to Operations with the same account. Reps don't need one.</p></div></div>
+      <div class="people" id="people"></div>
+      <form class="inv" id="invForm" novalidate>
+        <input class="inp" name="email" type="email" placeholder="teammate@yourcompany.com" aria-label="Their email" autocomplete="off">
+        <select class="inp" name="preset" aria-label="What they can do" style="flex:0 1 170px;min-width:150px"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="host">Host</option><option value="viewer">Viewer</option></select>
+        <button class="btn b-ink" type="submit">Send invite</button>
+      </form>
+      <p class="hint" style="margin-top:8px">We'll email them a link to join. If they don't see it, ask them to check their spam folder.</p>
+      <div class="err" id="teamErr" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-features" hidden>
+    <form class="panel" id="flagForm" style="margin-top:0" novalidate>
+      <div class="ph"><div><h2>Features</h2><p class="sub">Switch on what your floor uses. Anything off disappears from Operations, the TVs and Sideboard.</p></div></div>
+      <div id="flagList"></div>
+      <p class="hint" id="flagSeats" style="margin-top:14px"></p>
+      <div class="err" id="flagErr" style="margin-top:8px"></div>
+      <button class="btn b-ink" type="submit" id="flagSave" style="margin-top:14px">Save features</button>
+    </form>
+  </section>
+
+  <section class="tab" id="t-crm" hidden></section>
+
+  <section class="tab" id="t-billing" hidden>
+    <div class="plan" id="plan">
+      <div><span class="pill big" id="planStatus"></span><h2 id="planName">Dialboard</h2><p id="planPrice"></p><p class="sub" id="planRenew"></p></div>
+      <div class="plan-acts">
+        <a class="btn b-ink" id="payBtn" target="_blank" rel="noopener">Pay now →</a>
+        <a class="btn b-soft" id="portalBtn" target="_blank" rel="noopener">Invoices &amp; card</a>
+      </div>
+    </div>
+    <p class="hint" id="billNote" style="margin-top:12px"></p>
+    <div class="panel" id="buyBox" hidden></div>
+    <div class="panel" id="monBox" hidden></div>
+    <p class="hint" id="addHint" style="margin-top:8px"></p>
+    <div class="panel">
+      <div class="facts3">
+        <div><b>🔒 Secure checkout</b><p>Payments go through Stripe. Your card details never touch Dialboard.</p></div>
+        <div><b>🧾 Receipts</b><p>Stripe emails your receipt the moment you pay. Need an invoice for accounting? <a class="link" href="#support">Message us</a>.</p></div>
+        <div><b>🤝 Questions?</b><p>Need a quote for more floors or invoicing instead? <a class="link" href="#support">Message us</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-downloads" hidden>
+    <div class="dl-grid">
+      <div class="dl">
+        <button class="dl-see" type="button" data-film="extension" aria-label="Watch: what Sideboard does" style="background-image:url(/assets/sidebar.jpg?v=2)"><i></i></button>
+        <h3>Sideboard</h3>
+        <p>The script, callbacks, trivia and floor chat that sit next to each rep's dialer, in Chrome.</p>
+        <p class="addline" id="alExt"><b>$99 or $19/mo</b> Needs Dialboard</p>
+        <label class="field" style="width:100%">Your dialer's web address (optional)<input class="inp" id="dialer" placeholder="dialer.example.com" autocomplete="off" spellcheck="false"></label>
+        <p class="hint" style="margin-top:-4px">Sideboard reads the customer's name there and fills in the script.</p>
+        <a class="btn b-ink" id="dlExt">Download for Chrome</a>
+        <div class="codebox" id="codeBox" hidden><div><b>🔑 Setup code</b><code id="codeT"></code></div><button class="btn b-soft" type="button" id="codeCopy">Copy</button><p>This download connects by itself. Paste the code only if Sideboard asks for it.</p></div>
+        <ol><li>Unzip the download, and keep the folder somewhere it won't be deleted.</li><li>In Chrome, open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li><li>Click <b>Load unpacked</b> and pick the <b>Dialboard Sideboard</b> folder.</li><li>Pin Dialboard and open the side panel. It's already connected to your floor.</li></ol>
+      </div>
+      <div class="dl">
+        <button class="dl-see" type="button" data-film="android" aria-label="Watch: what Dialboard Mobile does" style="background-image:url(/assets/android.jpg?v=2)"><i></i></button>
+        <h3>Dialboard Mobile</h3>
+        <p>Run the floor from your Android phone, with alerts for sales and rep requests.</p>
+        <p class="addline" id="alApk"><b>$49 or $9/mo</b> Needs Dialboard</p>
+        <a class="btn b-ink" id="dlApk">Download for Android</a>
+        <ol><li>Open the download on your Android phone.</li><li>If asked, allow installs from your browser.</li><li>Open Dialboard and sign in.</li></ol>
+      </div>
+      <div class="dl">
+        <div class="dl-ic" style="background:linear-gradient(135deg,#ff3d8b,#ff7a1a)">📺</div>
+        <h3>TV display</h3>
+        <p>Nothing to install. Any TV with a web browser works: smart TV, streaming stick or a small PC.</p>
+        <button class="btn b-soft" type="button" data-copy="display">Copy TV link</button>
+        <ol><li>Open the link in the TV's browser.</li><li>It shows a code. Approve it in Operations, under Displays.</li><li>Pick what that screen shows.</li></ol>
+      </div>
+      <div class="dl">
+        <div class="dl-ic" style="background:linear-gradient(135deg,#ffb300,#ff7a1a)">💻</div>
+        <h3>Operations on a computer</h3>
+        <p>Nothing to install. Open Operations in any browser and bookmark it.</p>
+        <button class="btn b-soft" type="button" data-copy="ops">Copy Operations link</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-support" hidden>
+    <div class="sup">
+      <form class="panel" id="supForm" novalidate style="margin-top:0">
+        <h2>Message us</h2>
+        <p class="sub" style="margin-bottom:16px">You'll hear back from a real person, usually the same day. <a class="link" href="/status">See if something's down, or check your version</a>.</p>
+        <div class="chips" id="topics" role="radiogroup" aria-label="Topic">
+          <label><input type="radio" name="topic" value="Technical" checked><span>🛠️ Something's not working</span></label>
+          <label><input type="radio" name="topic" value="Change request"><span>✏️ Change or add something</span></label>
+          <label><input type="radio" name="topic" value="Billing"><span>💳 Billing</span></label>
+          <label><input type="radio" name="topic" value="Training"><span>🎓 Training</span></label>
+          <label><input type="radio" name="topic" value="Other"><span>💬 Other</span></label>
+        </div>
+        <label class="field" style="margin-top:14px">What's going on?<textarea class="inp" name="message" rows="5" maxlength="1800" placeholder="Tell us what you see, which screen, and when it started…"></textarea></label>
+        <label class="field" style="margin-top:12px">Phone (optional, if a call is easier)<input class="inp" name="phone" type="tel" autocomplete="tel"></label>
+        <div class="err" id="supErr" style="margin-top:10px"></div>
+        <button class="btn b-ink" type="submit" style="margin-top:14px">Send message</button>
+      </form>
+      <div class="sent-card panel" id="supSent" hidden style="margin-top:0">
+        <div class="big-icon" style="background:var(--lime)">✓</div>
+        <h2>Got it.</h2><p class="sub">We'll reply to <b id="supEmail"></b> soon. Keep an eye on your spam folder too.</p>
+        <button class="btn b-soft" type="button" id="supAgain" style="margin-top:14px">Send another</button>
+      </div>
+      <aside class="contact-side">
+        <a class="c-item" id="cEmail"><span>✉️</span><div><b>Email</b><small id="cEmailT"></small></div></a>
+        <a class="c-item" id="cPhone" hidden><span>📞</span><div><b>Call or text</b><small id="cPhoneT"></small></div></a>
+        <a class="c-item" id="cBook" target="_blank" rel="noopener" hidden><span>📅</span><div><b>Book a call</b><small>Pick a time that works</small></div></a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="tab" id="t-account" hidden>
+    <div id="coBox" hidden>
+      <div class="panel" style="margin-top:0">
+        <div class="ph"><div><h2>Your workspace</h2><p class="sub">Only admins see this. Changing it doesn't break anything: old links keep working.</p></div></div>
+        <form id="setForm" novalidate style="display:grid;gap:14px">
+          <label class="field">Company name<input class="inp" name="name" maxlength="80" autocomplete="organization"></label>
+          <label class="field">Address<span class="addr"><i>getdialboard.com/</i><input class="inp" name="address" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false"></span></label>
+          <p class="hint" id="addrT" role="status" style="margin-top:-6px"></p>
+          <div class="err" id="setErr" role="alert"></div>
+          <div><button class="btn b-ink" type="submit">Save</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Your icon</h2><p class="sub" style="margin-bottom:18px">Shows in the browser tab on your page and in Operations, for everyone on your team.</p>
+        <div class="tabshot"><img id="icoTab" alt=""><span id="icoName"></span></div>
+        <div class="icon-pick" style="padding:18px;border-radius:0 18px 18px 18px;background:var(--soft)"><img id="icoBig" alt="Your icon" style="background:#fff"><div class="row-btns" style="margin:0"><label class="btn b-ink" style="cursor:pointer">Upload a picture<input type="file" id="icoFile" accept="image/*,.ico" class="ui-native"></label><button class="btn b-soft" type="button" id="icoDrop" style="background:#fff">Use Dialboard's</button></div></div>
+        <p class="hint" style="margin-top:10px">A square logo works best. We resize it for you.</p><div class="err" id="icoErr" role="alert" style="margin-top:8px"></div>
+      </div>
+      <h2 class="acct-h" id="youH">You</h2>
+    </div>
+    <div id="youBox">
+    <div class="acct">
+      <form class="panel" id="nameForm" novalidate style="margin-top:0">
+        <h2>Profile</h2>
+        <label class="field" style="margin-top:14px">Your name<input class="inp" name="name" autocomplete="name"></label>
+        <label class="field" style="margin-top:12px">Email<input class="inp" id="acctEmail" disabled></label>
+        <p class="hint" style="margin-top:6px">Need to change your email? <a class="link" href="#support">Message us</a>.</p>
+        <div class="err" id="nameErr" style="margin-top:8px"></div>
+        <button class="btn b-ink" type="submit" style="margin-top:12px">Save name</button>
+      </form>
+      <form class="panel" id="notForm" novalidate style="margin-top:0">
+        <h2>Updates from us</h2>
+        <p class="sub">Approvals, trial and payment notices always come by email.</p>
+        <label class="check" style="margin-top:14px"><input type="checkbox" name="email"> Email me product updates</label>
+        <div class="err" id="notErr" style="margin-top:8px"></div>
+        <button class="btn b-ink" type="submit" style="margin-top:12px">Save</button>
+      </form>
+      <div class="panel" id="pwGoogle" hidden style="margin-top:0"><h2>Password</h2><p class="sub">You sign in with Google, so there's no Dialboard password to manage.</p></div>
+      <form class="panel" id="pwForm" novalidate style="margin-top:0">
+        <h2>Password</h2>
+        <p class="sub">Changing it signs you out on every other device.</p>
+        <label class="field" style="margin-top:14px">Current password<input class="inp" name="current" type="password" autocomplete="current-password"></label>
+        <label class="field" style="margin-top:12px">New password<input class="inp" name="next" type="password" autocomplete="new-password" minlength="10"></label>
+        <label class="field" style="margin-top:12px">New password again<input class="inp" name="again" type="password" autocomplete="new-password"></label>
+        <div class="err" id="pwErr" style="margin-top:8px"></div>
+        <div class="row-btns"><button class="btn b-ink" type="submit">Change password</button><button class="btn b-soft" type="button" id="pwReset">Email me a reset link</button></div>
+      </form>
+      <div class="panel" id="stepBox" hidden style="margin-top:0"><h2>Email code at sign-in</h2><div data-st></div></div>
+    </div>
+    <div class="panel">
+      <div class="ph" style="margin:0;align-items:center"><div><h2>Sign out</h2><p class="sub">Sign out of Dialboard on this device.</p></div><button class="btn b-soft" type="button" id="out">Sign out</button></div>
+    </div>
+    <div class="panel danger-zone" id="leaveBox" hidden>
+      <div class="ph" style="margin:0;align-items:center"><div><h2>Leave this team</h2><p class="sub">You'll lose access until someone invites you again.</p></div><button class="btn b-soft" type="button" id="leave" style="color:var(--red)">Leave</button></div>
+    </div>
+    <div class="panel danger-zone">
+      <div class="ph" style="margin:0;align-items:center"><div><h2>Delete my account</h2><p class="sub">Removes your account and your data for good.</p></div><button class="btn b-soft" type="button" id="delOpen" style="color:var(--red)">Delete</button></div>
+    </div>
+    </div>
+  </section>
+
+  <div style="height:70px"></div>
+</main>
+
+<dialog id="permDlg" class="dlg" aria-labelledby="permT"><form id="permForm" method="dialog">
+  <h2 id="permT">What <span id="permWho"></span> can do</h2>
+  <p class="sub">Here and in Operations. Open Operations pages update within a minute.</p>
+  <div class="chips" id="permPresets" role="radiogroup" aria-label="Start from"></div>
+  <p class="hint" id="permHint"></p>
+  <div class="perms" id="permList"></div>
+  <div class="err" id="permErr"></div>
+  <div class="row-btns"><button class="btn b-ink" type="submit" id="permSave">Save permissions</button><button class="btn b-soft" type="button" id="permCancel">Cancel</button></div>
+</form></dialog>
+
+<script src="js/config.js?v=11"></script>
+<script type="module" src="js/app.js?v=9"></script>
+</body>
+</html>

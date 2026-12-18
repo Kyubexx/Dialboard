@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#101018">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opening Operations · Dialboard</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9"><link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<main class="center"><div class="card" id="card" hidden>
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+  <h1 id="title">Continue as</h1>
+  <div class="person" id="who"><span class="av" id="av"></span><div><div class="nm" id="name"></div><small id="email"></small></div></div>
+  <p class="lead" id="text"></p>
+  <label class="field" id="passBox" hidden style="text-align:left;margin:0 0 14px">Your Dialboard password<input class="inp" id="pass" type="password" autocomplete="current-password"></label>
+  <button class="btn b-ink b-wide" type="button" id="go">Open Operations</button>
+  <button class="btn b-soft b-wide" type="button" id="other">Use a different account</button>
+  <div class="err" id="err" role="alert"></div>
+</div><div class="spin" id="spin"></div></main>
+<script src="js/config.js?v=11"></script>
+<script type="module" src="js/sso.js?v=2"></script>
+</body>
+</html>

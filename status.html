@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#fafafc">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status · Dialboard</title>
+<meta name="description" content="See whether Dialboard is working right now, and which version your workspace is on.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=9"><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/status.css?v=1">
+</head>
+<body class="stp">
+<header class="top"><div class="w">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101018"/><rect x="7" y="16" width="4" height="9" rx="2" fill="#2f6bff"/><rect x="14" y="8" width="4" height="17" rx="2" fill="#ff3d8b"/><rect x="21" y="12" width="4" height="13" rx="2" fill="#b8ee2c"/></svg>Dialboard</a>
+  <span class="crumb">/ Status</span><span class="grow"></span><a class="link" id="topLink" href="/login?next=%2Fstatus" hidden>Sign in</a>
+</div></header>
+<main class="w">
+  <section class="now" id="now" data-s="wait" aria-live="polite">
+    <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div><h1 id="nowT">Checking…</h1><p id="nowP"></p></div>
+  </section>
+  <div id="open"></div>
+  <div class="st-cols">
+    <section class="st-box"><h2>Every part</h2><ul class="parts" id="parts"></ul></section>
+    <section class="st-box" id="mine"><div class="spin"></div></section>
+  </div>
+  <section id="pastBox" hidden><h2 class="st-h">Fixed and finished</h2><div id="past"></div></section>
+</main>
+<script src="js/config.js?v=11"></script>
+<script type="module" src="js/status.js?v=2"></script>
+</body>
+</html>
