@@ -8,7 +8,7 @@
     { tag:"Product bingo", c:"#ff3d8b", h:"Steer what gets sold.", p:"Pick the products you need moving. They land on every rep's bingo card with a star, and squares mark themselves from real sales.", li:["Focus products on every card","Marked automatically from sales","The TV calls every BINGO"], img:"pushtv" },
     { add:"Sideboard add-on", tag:"Sideboard", c:"#ff7a1a", h:"Faster, cleaner calls.", p:"A sidebar next to the dialer: a branching script that knows who's on the line, one-click callbacks on a calendar, and preset floor chat.", li:["Scripts with objection handling","Callbacks booked in one click","Preset requests only"], img:"script" },
     { add:"Sideboard add-on", tag:"Macros", c:"#8ac400", h:"One key instead of six clicks.", p:"Hotkeys and voice commands handle the repetitive clicks: log the outcome, book the callback, dial the next lead.", li:["Hotkeys and spoken commands","Switched on per rep","One rep enters sales at a time"], img:"macro" },
-    { tag:"Trivia", c:"#7a5cff", h:"Training that sticks.", p:"Push a product or objection question to the floor. With Sideboard, reps answer in one tap. Right answers earn points, streaks and power-up cards.", li:["Your own questions","50/50, Hijack, Shield and the Wheel","You set the pace"], img:"trivia" }
+    { tag:"Trivia", c:"#7a5cff", h:"Training that sticks.", p:"Push a product or objection question to the floor. With Sideboard, reps answer in one tap. Right answers earn points, streaks and power-up cards.", li:["Your own questions","50/50, Steal, Guard and the Spinner","You set the pace"], img:"trivia" }
   ];
   const CARDS = window.DIALBOARD_FEATURES || [];
   const FAQ = [
