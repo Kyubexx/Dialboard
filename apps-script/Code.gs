@@ -81,7 +81,7 @@ function staffApi_(d) {
   try {
     if (!staffOk_(d.token)) return { ok: false, api: 1, error: "Sign in again as Dialboard staff." };
     const out = { leads: crmList_, save: function() { return crmSave_(String(d.id || ""), d.patch); }, add: function() { return crmAdd_(d.list); }, "delete": function() { return crmDelete_(String(d.id || "")); },
-      send: function() { return send_(d); }, workspaces: function() { return workspacesSave_(d.list); }, payments: function() { return { ok: true, on: Boolean(PropertiesService.getScriptProperties().getProperty("STRIPE_KEY")), payments: payments_() }; }, devices: devicesOut_, mail: mailState_, preview: function() { return preview_(d); } }[String(d.action)];
+      send: function() { return send_(d); }, workspaces: function() { return workspacesSave_(d.list); }, payments: function() { return { ok: true, on: Boolean(PropertiesService.getScriptProperties().getProperty("STRIPE_KEY")), payments: payments_() }; }, devices: devicesOut_, release: release_, mail: mailState_, preview: function() { return preview_(d); } }[String(d.action)];
     return Object.assign({ api: 1 }, out ? out() : { ok: false, error: "Unknown request." }, { api: 2 });
   } catch (e) { console.error(e); return { ok: false, api: 1, error: String(e.message || "The lead list had a problem.").slice(0, 200) }; }
 }
@@ -385,6 +385,11 @@ function download_(d) {
   }
   let all; try { all = JSON.parse(HtmlService.createHtmlOutputFromFile("Downloads").getContent()); } catch (e) { return { ok: false, error: "It isn't ready yet. Message us and we'll send it." }; }
   return all[kind] ? { ok: true, file: all[kind] } : { ok: false, error: "It isn't ready yet. Message us and we'll send it." };
+}
+
+function release_() {
+  let all; try { all = JSON.parse(HtmlService.createHtmlOutputFromFile("Downloads").getContent()); } catch (e) { return { ok: false, error: "Add the Downloads file to the Dialboard Server first." }; }
+  return { ok: true, version: VERSION, app: all.app || null, extension: all.extension || null, android: all.android || null };
 }
 
 function workspacesSave_(list) {

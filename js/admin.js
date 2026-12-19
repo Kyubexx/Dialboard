@@ -3,6 +3,7 @@ import { stepBox } from "./step.js";
 import { ask, toast } from "./ui.js";
 import { older } from "./status-info.js?v=2";
 import * as stat from "./admin-status.js?v=2";
+import * as dl from "./admin-downloads.js";
 import { ask as call, askJson } from "./floor.js";
 import { iconOf } from "./brand.js";
 import { FLAGS, QUESTIONS, effectiveFlags } from "./flags.js";
@@ -50,12 +51,12 @@ $("lineList").addEventListener("click", async e => {
 });
 $("topOut").addEventListener("click", () => fb.signOut().then(() => location.replace("/login")));
 
-const PAGES = ["home", "companies", "leads", "messages", "status"], OLD = { overview: "home", workspaces: "companies" };
+const PAGES = ["home", "companies", "leads", "messages", "status", "downloads"], OLD = { overview: "home", workspaces: "companies" };
 function route() {
   const h = location.hash.slice(1), one = WS.find(w => w.slug === h), t = one ? "companies" : h === "account" ? "home" : PAGES.includes(h) ? h : OLD[h] || "home", i = PAGES.indexOf(t), wide = innerWidth > 860;
   PAGES.forEach(x => { $("t-" + x).hidden = x !== t; }); document.querySelectorAll("#tabs a").forEach((a, n) => { a.classList.toggle("on", n === i); if (n === i) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   $("glide").style.transform = wide ? `translateY(${i * 54}px)` : `translateX(${i * 100}%)`;
-  if (one) company(one); else if (h === "account") account(); else closeSheet(true); if (t === "messages") preview(); if (t === "status") stat.open();
+  if (one) company(one); else if (h === "account") account(); else closeSheet(true); if (t === "messages") preview(); if (t === "status") stat.open(); if (t === "downloads") dl.open();
 }
 addEventListener("hashchange", route); addEventListener("resize", () => { if (!$("main").hidden) { const i = PAGES.findIndex(x => !$("t-" + x).hidden); $("glide").style.transform = innerWidth > 860 ? `translateY(${i * 54}px)` : `translateX(${i * 100}%)`; } });
 

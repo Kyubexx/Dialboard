@@ -366,6 +366,12 @@ export async function getFile(kind, slug) {
   const r = await server("download", { kind, ws: slug, token: await auth.currentUser.getIdToken() }, 60000); if (!r.ok) throw Object.assign(new Error(r.error), { code: "say", say: r.error || "It isn't ready yet. Message us and we'll send it." });
   return kind === "android" ? { name: r.file.name, bytes: bytes(r.file.data) } : { version: r.file.version, files: Object.entries(r.file.files).map(([name, d]) => [name, bytes(d)]) };
 }
+export async function getRelease() {
+  const r = await server("release", { token: await auth.currentUser.getIdToken() }, 90000);
+  if (!r || !r.ok) throw Object.assign(new Error((r && r.error) || "release"), { code: "say", say: !r ? "The Dialboard Server didn't answer. Try again in a minute." : r.error === "Unknown request." ? "Put the newest Code.gs on the Dialboard Server first. It is in folder 1 of the package." : r.error || "Try again in a minute." });
+  const files = o => o && o.files ? Object.entries(o.files).map(([name, d]) => [name, bytes(d)]) : null;
+  return { version: r.version, app: files(r.app), sideboard: files(r.extension), sideboardVersion: r.extension ? r.extension.version : "", apk: r.android ? { name: r.android.name, bytes: bytes(r.android.data) } : null };
+}
 export async function setupPass(slug) {
   const id = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   await setDoc(doc(db, "setups", id), { ws: slug, at: serverTimestamp() }); return id;

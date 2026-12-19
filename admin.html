@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=9"><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/admin.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=9"><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/admin.css?v=7">
 </head>
 <body class="adm">
 <div class="boot" id="loading"><svg viewBox="0 0 32 32" width="64" height="64" role="img" aria-label="Opening admin"><rect x="5" y="15" width="5" height="11" rx="2.5" fill="#2f6bff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff3d8b"/><rect x="22" y="11" width="5" height="15" rx="2.5" fill="#b8ee2c"/></svg></div>
@@ -25,6 +25,7 @@
     <a href="#leads"><svg viewBox="0 0 24 24"><path d="M3.5 5.5h5v13h-5zM9.5 5.5h5v9h-5zM15.5 5.5h5v5.5h-5z"/></svg><span>Leads</span><em id="bLeads" hidden></em></a>
     <a href="#messages"><svg viewBox="0 0 24 24"><path d="M3.5 6h17v12h-17zM4 6.5l8 7 8-7"/></svg><span>Messages</span></a>
     <a href="#status"><svg viewBox="0 0 24 24"><path d="M3 12.5h4l3-8 4 15 3-7h4"/></svg><span>Status</span><em id="bStatus" hidden></em></a>
+    <a href="#downloads"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>Downloads</span></a>
   </nav>
   <div class="rail-me"><a class="av" id="meAv" href="#account" aria-label="My account"></a><div><b id="meName"></b><a href="#account">My account</a> · <button type="button" id="topOut">Sign out</button></div></div>
 </aside>
@@ -80,10 +81,14 @@
     <header class="hd"><div><h1>Status</h1><p>What customers see at <a class="link" href="/status" target="_blank" rel="noopener">getdialboard.com/status ↗</a></p></div><button class="btn b-ink" type="button" id="stPost">📣 Post a notice</button></header>
     <div id="stBody"></div>
   </section>
+  <section class="page" id="t-downloads" hidden>
+    <header class="hd"><div><h1>Downloads</h1><p>Everything you need to set up and update Dialboard</p></div></header>
+    <div id="dlBody"></div>
+  </section>
 </main>
 <div class="veil" id="veil" hidden></div>
 <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden tabindex="-1"></aside>
 <script src="js/config.js?v=11"></script>
-<script type="module" src="js/admin.js?v=13"></script>
+<script type="module" src="js/admin.js?v=14"></script>
 </body>
 </html>

@@ -111,3 +111,9 @@ test("only a company's own admins can change its plan, never staff or anyone els
   const S = monthly(); assert.equal(S.me("state", { token: "z".repeat(200) }).ok, false); assert.equal(S.me("cancel", { token: T }).ok, false); assert.equal(S.me("state", { ws: "../x" }).ok, false); assert.equal(S.subs.sub_1.cancel_at, undefined); const s = mk(); s.env.onFetch = () => ({ code: 404 }); assert.equal(s.post({ action: "plan", ws: "acme", token: tok }).ready, false);
   assert.match(S.s.run("payTest_()"), /^on\./);
 });
+test("the full release only goes to staff", () => {
+  const s = mk(); s.env.html = { Downloads: JSON.stringify({ app: { files: { "Code.gs": ["YQ"] } }, extension: { version: "2", files: { "a.js": ["YQ"] } }, android: { name: "x.apk", data: ["YQ"] } }) };
+  const r = A(s, "release"); assert.equal(r.ok, true); assert.equal(r.app.files["Code.gs"][0], "YQ"); assert.equal(r.extension.version, "2"); assert.equal(r.android.name, "x.apk"); assert.equal(typeof r.version, "string");
+  assert.equal(s.post({ action: "release", token: "u".repeat(200) }).ok, false); assert.equal(s.post({ action: "release" }).ok, false);
+  s.env.html = { Downloads: JSON.stringify({ extension: { version: "2", files: {} } }) }; const part = A(s, "release"); assert.equal(part.ok, true); assert.equal(part.app, null); assert.equal(part.android, null);
+});
