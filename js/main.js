@@ -117,7 +117,7 @@
   const SWOOSH = "cubic-bezier(.3,.9,.2,1)";
   let ours = false, cameFrom = null, sound = false, muteAll = false, S = null, closing = null;
   const PLAN = { price: 399, mo: 49 }, ADD = { extension: { name: "Sideboard", price: 99, mo: 19 }, android: { name: "Companion", price: 49, mo: 9 } }, orMo = (n, plus) => `One time, or <b>${plus ? "+" : ""}$${n} a month</b>. Plus tax.`;
-  const BUYS = ["plan", "p+extension", "p+android", "complete", "extension", "android"];
+  const buysFor = needs => needs ? ["plan", "p+" + needs, "complete"] : ["plan", "complete"];
   const buyOf = k => k === "plan" ? ["Dialboard", PLAN.price, PLAN.mo] : k === "complete" ? ["Dialboard Complete", PLAN.price + ADD.extension.price + ADD.android.price, PLAN.mo + ADD.extension.mo + ADD.android.mo]
     : k.startsWith("p+") ? ["Dialboard + " + ADD[k.slice(2)].name, PLAN.price + ADD[k.slice(2)].price, PLAN.mo + ADD[k.slice(2)].mo] : ["Just " + ADD[k].name, ADD[k].price, ADD[k].mo];
   let TL = {}; fetch("assets/f/colors.json?v=1").then(r => r.ok ? r.json() : {}).then(j => { TL = j || {}; }, () => {});
@@ -149,7 +149,7 @@
         <div class="lines"><div class="bars">${li.map(() => "<i><u></u></i>").join("")}</div><ul>${li.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div></section>
       ${shot ? `<section class="fx-shot"><h3>This is the real screen.</h3><div><img src="assets/${shot}.jpg" alt="${esc(name)} in Dialboard"></div></section>` : ""}
       <section class="fx-price" id="fxBuy"><div class="rise"><p class="k">${add ? "Dialboard + " + add.name : "Included with Dialboard"}</p><div class="bigw"><div class="big">$${from}</div><span class="more on${add ? "" : " calm2"}" role="status">${add ? `$${PLAN.price} + $${add.price} for ${add.name}` : "✓ No add-on needed"}</span></div><p class="k2">${orMo(fromMo)}</p></div>
-        <div class="fx-buy"><div class="l">${BUYS.map(k => { const [t, n, mo] = buyOf(k); return opt(k, t, why[k], n, mo, k === pick0, k === pick0 && needs ? "Has this feature" : !needs && k === "plan" ? "Has this feature" : ""); }).join("")}</div>
+        <div class="fx-buy"><div class="l">${buysFor(needs).map(k => { const [t, n, mo] = buyOf(k); return opt(k, t, why[k], n, mo, k === pick0, k === pick0 && needs ? "Has this feature" : !needs && k === "plan" ? "Has this feature" : ""); }).join("")}</div>
           <div class="r"><button type="button" class="btn b-ink" data-x="buy">Buy now →</button><button type="button" class="btn b-line" data-x="demo">Book a free demo</button><small>You'll make an account first, and your first 7 days are free. Pick monthly or one time when you pay.</small></div></div>
         <div class="qa rise"><h3>${esc(qa[0])}</h3><p>${esc(qa[1])}</p></div></section>
       <section class="fx-next"><button type="button" data-see="${n[0]}" class="${dark(n) ? "lt" : ""}" style="--c:${n[1]}"><span class="pic"><img src="assets/f/${n[0]}.jpg" alt="" width="720" height="786"></span><span class="t"><small>Up next</small><b>${esc(n[5])}</b><span class="go">▶ Watch</span></span></button></section></div>`;
