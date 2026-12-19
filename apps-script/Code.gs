@@ -1,5 +1,5 @@
 
-const VERSION = "5.1";
+const VERSION = "5.2";
 const LEADS_SHEET = "Leads";
 const COLS = ["id", "created", "updated", "name", "company", "email", "phone", "size",
   "contact_pref", "best_time", "message", "source", "status", "follow_up", "last_contact", "activity"];

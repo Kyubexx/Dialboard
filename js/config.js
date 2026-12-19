@@ -10,7 +10,7 @@ window.DIALBOARD_CONFIG = {
 
   staffEmails: ["hello@getdialboard.com"],
 
-  versions: { app: "5.1", sidebar: "5.1", android: "5.1", server: "5.1" },
+  versions: { app: "5.2", sidebar: "5.2", android: "5.2", server: "5.2" },
 
   domain: "getdialboard.com",
   subdomains: false,
