@@ -276,12 +276,12 @@ function paintDownloads() {
   });
 }
 const ADDON = {
-  extension: { id: "dlExt", title: "Sideboard", text: "The call script, callbacks, trivia and floor chat, right next to each rep's dialer.", src: "/assets/w/sidebar.mp4?v=2", poster: "/assets/sidebar.jpg?v=2" },
+  extension: { id: "dlExt", title: "Sideboard", text: "The call script, callbacks, trivia and floor chat, right next to each rep's dialer.", src: "/assets/w/sidebar.mp4?v=3", poster: "/assets/w/sidebar.jpg?v=3", portrait: true },
   android: { id: "dlApk", title: "Dialboard Companion", text: "Run the floor from anywhere, with an alert for every sale and request.", src: "/assets/w/android.mp4?v=2", poster: "/assets/android.jpg?v=2" }
 };
 function showAddon(kind) {
   const x = ADDON[kind], a = $(x.id), own = !!a.dataset.get;
-  film({ title: x.title, text: x.text, src: x.src, poster: x.poster, button: a.textContent, onButton: () => { if (own) get(kind); else if (a.target === "_blank") window.open(a.href, "_blank", "noopener"); else location.href = a.getAttribute("href"); } });
+  film({ title: x.title, text: x.text, src: x.src, poster: x.poster, portrait: x.portrait, button: a.textContent, onButton: () => { if (own) get(kind); else if (a.target === "_blank") window.open(a.href, "_blank", "noopener"); else location.href = a.getAttribute("href"); } });
 }
 async function get(kind) {
   const a = $(ADDON[kind].id); if (a.dataset.busy) return; a.dataset.busy = "1"; toast("Getting your download…");

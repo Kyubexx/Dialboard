@@ -81,8 +81,8 @@ export function toast(t, bad) {
   const el = document.createElement("div"); el.className = "ui-toast" + (bad ? " bad" : ""); el.innerHTML = `<i>${bad ? "!" : "✓"}</i><span>${esc(t)}</span>`; box.append(el); while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => { el.classList.add("bye"); setTimeout(() => el.remove(), 220); }, bad ? 5200 : 3200);
 }
-export function film({ title, text, src, poster, button, onButton }) {
-  return ask({ title, text, wide: true, ok: button || "Got it", cancel: button ? "Close" : null, html: `<div class="ui-filmw"><video class="ui-film" src="${esc(src)}" poster="${esc(poster)}" loop playsinline disablepictureinpicture aria-label="${esc(title)}"></video><button type="button" class="ui-snd" hidden>🔊 Turn on sound</button></div>`, onOk: onButton,
+export function film({ title, text, src, poster, button, onButton, portrait }) {
+  return ask({ title, text, wide: true, ok: button || "Got it", cancel: button ? "Close" : null, html: `<div class="ui-filmw"><video class="ui-film${portrait ? " pt" : ""}" src="${esc(src)}" poster="${esc(poster)}" loop playsinline disablepictureinpicture aria-label="${esc(title)}"></video><button type="button" class="ui-snd" hidden>🔊 Turn on sound</button></div>`, onOk: onButton,
     setup: d => {
       const v = d.querySelector("video"), b = d.querySelector(".ui-snd"); v.play().catch(() => { v.muted = true; b.hidden = false; v.play().catch(() => {}); });
       b.addEventListener("click", () => { v.muted = false; v.currentTime = 0; v.play(); b.hidden = true; }); d.addEventListener("close", () => { v.pause(); v.removeAttribute("src"); v.load(); });
