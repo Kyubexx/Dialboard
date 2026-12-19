@@ -26,16 +26,6 @@
 
   const nav = $("nav"); const solid = () => nav.classList.toggle("solid", scrollY > 20);
 
-  const v = $("demo");
-  const setSound = on => {
-    v.muted = !on; $("sound").textContent = on ? "🔇 Mute" : "🔊 Watch with sound";
-    if (on) { v.currentTime = 0; v.loop = false; } else v.loop = true;
-    v.play().catch(() => {});
-  };
-  $("sound").addEventListener("click", () => setSound(v.muted));
-  v.addEventListener("ended", () => setSound(false));
-  new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting && !v.muted) setSound(false); }), { threshold: .35 }).observe($("tv"));
-
   const say = $("say"), words = say.dataset.text.split(" ");
   const accent = { "dry.": "c1", "stale.": "c1", "Dialboard": "c2", "momentum": "c3", "next": "c2", "call.": "c2" };
   say.innerHTML = words.map(w => `<i class="${accent[w] || ""}">${esc(w)}</i> `).join("");
@@ -223,10 +213,12 @@
     me.v.style.opacity = 0; const tilt = dx > 5 ? 5 : -5;
     fly.animate([{ transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transform: `translate(${dx * .3}px,${dy * .3 - 26}px) scale(${(k + 1) / 2 + .07}) rotate(${tilt}deg)`, offset: .4 }, { transform: "none" }], { duration: 760, easing: "cubic-bezier(.35,.7,.25,1)" });
     [me.nm, me.cue, me.P.querySelector(".fx-bar")].forEach((e, i) => e.animate([{ opacity: 0, translate: "0 40px" }, { opacity: 1, translate: "0 0" }], { duration: 520, delay: 380 + i * 90, easing: SWOOSH, fill: "backwards" }));
-    me.P.animate([{ clipPath: hole(r, box, 34) }, { clipPath: "inset(0px 0px 0px 0px round 36px)" }], o).finished.then(() => {
-      if (ghost) ghost.remove(); if (S !== me) return fly.remove();
+    const burst = document.createElement("div"); burst.className = "burst"; burst.style.background = f[1]; fx.prepend(burst);
+    burst.animate([{ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "34px" }, { left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px", borderRadius: "36px" }], { duration: o.duration, easing: o.easing, fill: "forwards" });
+    me.P.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], o).finished.then(() => {
+      burst.remove(); if (ghost) ghost.remove(); if (S !== me) return fly.remove();
       landed(me); me.v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); me.v.style.opacity = ""; fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }).finished.then(() => fly.remove(), () => {});
-    }, () => {});
+    }, () => burst.remove());
   }
   function shutFx(now) {
     if (!fx.open || closing) return; const id = fx.dataset.id, P = S.P, back = !reduce && !now && cardOf(id);
@@ -238,7 +230,9 @@
     let a;
     if (back) {
       const f = byId(id), copy = back.cloneNode(true), r = back.getBoundingClientRect(); copy.className += " fold"; copy.style.setProperty("--c", f[1]); copy.querySelectorAll("video").forEach(v => v.remove()); Object.assign(copy.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }); fx.append(copy);
-      copy.animate([{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, transform: "none" }], o); a = P.animate([{ clipPath: "inset(0px 0px 0px 0px round 36px)", opacity: 1 }, { opacity: 1, offset: .7 }, { clipPath: hole(r, box, 34), opacity: 0 }], o);
+      copy.animate([{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, transform: "none" }], o); const burst = document.createElement("div"); burst.className = "burst"; burst.style.background = f[1]; fx.prepend(burst);
+      burst.animate([{ left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px", borderRadius: "36px" }, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "34px" }], o);
+      a = P.animate([{ opacity: 1 }, { opacity: 0, offset: .25 }, { opacity: 0 }], o);
     } else a = P.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(50%)", opacity: 0 }], o);
     a.finished.then(() => { if (closing === done) done(); }, () => {});
   }
@@ -289,12 +283,10 @@
     });
   });
 
-  const tv = $("tv"), track = $("track"), fill = $("fill");
+  const track = $("track"), fill = $("fill");
   const onScroll = () => {
     solid();
     const vh = innerHeight;
-    const r = tv.getBoundingClientRect(), p = Math.min(1, Math.max(0, (vh - r.top) / (vh * .9)));
-    if (!reduce) tv.style.transform = `rotateX(${(1 - p) * 22}deg) scale(${.84 + p * .16})`;
     const sr = say.getBoundingClientRect(), sp = Math.min(1, Math.max(0, (vh * .85 - sr.top) / (sr.height + vh * .35)));
     const n = Math.round(sp * wordEls.length); wordEls.forEach((w, k) => w.classList.toggle("lit", k < n));
     let best = 0, bd = 1e9; stepEls.forEach((e, k) => { const b = e.getBoundingClientRect(), d = Math.abs(b.top + b.height / 2 - vh / 2); if (d < bd) { bd = d; best = k; } }); setStep(best);

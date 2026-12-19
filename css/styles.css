@@ -45,7 +45,7 @@ nav .login:hover{color:var(--blue)}
 .hero h1{font-size:clamp(44px,7.4vw,96px);margin:22px auto 22px;max-width:14ch}
 .hero h1 span{background:linear-gradient(90deg,var(--blue),var(--violet) 35%,var(--pink) 65%,var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{font-size:clamp(18px,1.8vw,21px);color:var(--sub);max-width:640px;margin:0 auto}
-.hero .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:34px}
+.hero .w{padding-bottom:70px}.hero .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:34px}
 .stage{perspective:1400px;margin-top:64px;padding-bottom:110px}
 .tv{position:relative;width:min(1100px,100%);margin:0 auto;border-radius:26px;padding:14px;background:#0f0f16;box-shadow:0 60px 120px rgba(47,107,255,.25),0 30px 60px rgba(255,61,139,.18);transform-origin:50% 0;will-change:transform}
 .tv video{width:100%;aspect-ratio:16/9;border-radius:14px;background:#000;object-fit:cover}
@@ -142,7 +142,7 @@ html.fx-on{overflow:hidden}
 .fx{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:rgba(8,8,14,.72);color:var(--ink);overflow:hidden}
 .fx::backdrop{background:none}
 .fx-p{--h:100vh;--on:var(--ink);transition:background-color .35s ease;position:absolute;inset:22px;border-radius:36px;background:var(--c);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;outline:0;scrollbar-width:none}.fx-p::-webkit-scrollbar{display:none}
-.fx-p.lt{--on:#fff}.fx-p.ghost{z-index:-1}
+.burst{position:fixed;z-index:0;pointer-events:none;contain:strict}.fx-p{will-change:opacity}.fx-p.lt{--on:#fff}.fx-p.ghost{z-index:-1}
 .fly{position:fixed;z-index:8;pointer-events:none;max-width:none}.fold{position:fixed;z-index:9;pointer-events:none}
 .fx-bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;height:76px;margin-bottom:-76px;padding:0 16px;pointer-events:none}
 .fx-bar>*{height:44px;border-radius:99px;background:#fff;color:var(--ink);font-family:inherit;font-weight:800;font-size:15px;line-height:44px;border:0;padding:0 18px;white-space:nowrap;box-shadow:0 6px 22px rgba(16,16,24,.18)}

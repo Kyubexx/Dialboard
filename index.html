@@ -14,7 +14,7 @@
 <meta property="og:image" content="assets/demo-poster.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=50">
+<link rel="stylesheet" href="css/styles.css?v=51">
 </head>
 <body>
 
@@ -34,13 +34,19 @@
     <p>Live sales, targets and product goals on your floor TV. Optional scripts and callbacks right next to the dialer. And a moment of recognition every time someone closes, so the energy never drops. Every bit of it runs on real sales, and none of it pulls a rep off the phone.</p>
     <div class="ctas"><a class="btn b-ink" href="/login#signup">Start a free 7-day trial →</a><a class="btn b-line" href="#contact" data-demo>Book a free demo</a></div>
     <a class="how-l" href="#how">See how it works ↓</a>
-    <div class="stage"><div class="tv" id="tv">
-      <video id="demo" src="assets/demo.mp4?v=3" poster="assets/demo-poster.jpg" autoplay muted loop playsinline preload="auto"></video>
-      <button class="sound" id="sound" type="button">🔊 Watch with sound</button>
-    </div></div>
+
   </div>
   <div class="marq" aria-hidden="true"><div><span>Live sales &amp; targets</span><span>Push the products you need</span><span>Connects to your CRM</span><span>Scripts &amp; callbacks</span><span>Reports in one click</span><span>Every sale recognized</span><span>Live sales &amp; targets</span><span>Push the products you need</span><span>Connects to your CRM</span><span>Scripts &amp; callbacks</span><span>Reports in one click</span><span>Every sale recognized</span></div><div><span>Live sales &amp; targets</span><span>Push the products you need</span><span>Connects to your CRM</span><span>Scripts &amp; callbacks</span><span>Reports in one click</span><span>Every sale recognized</span><span>Live sales &amp; targets</span><span>Push the products you need</span><span>Connects to your CRM</span><span>Scripts &amp; callbacks</span><span>Reports in one click</span><span>Every sale recognized</span></div></div>
 </header>
+
+<section class="mg" id="managers">
+  <div class="w top in-view"><div><h2>Everything it does.<br><span>Pick a card.</span></h2></div><div><p>Short videos, one for each thing it does. Tap a card to watch it, see what it costs and book a demo.</p><div class="arrows" style="margin-top:18px"><button type="button" id="prev" aria-label="Previous">←</button><button type="button" id="next" aria-label="Next">→</button></div></div></div>
+  <div class="chips w" id="chips" role="group" aria-label="Show features for"></div>
+  <div class="rail" id="rail" tabindex="0" role="region" aria-label="Features. Use the arrow keys to turn the cards."></div>
+  <p class="count" id="count" aria-live="off"></p>
+  <div class="puck" id="puck" aria-hidden="true"><div><span><i></i><i></i><i></i></span>Drag</div></div>
+  <dialog class="fx" id="fx" aria-labelledby="fxT"></dialog>
+</section>
 
 <section class="crm-s" id="crm"><div class="w in-view">
   <h2>Works with the CRM<br><span>you already have.</span></h2>
@@ -84,14 +90,7 @@
 <canvas id="cf"></canvas>
 
 
-<section class="mg" id="managers">
-  <div class="w top in-view"><div><h2>Everything it does.<br><span>Pick a card.</span></h2></div><div><p>Short videos, one for each thing it does. Tap a card to watch it, see what it costs and book a demo.</p><div class="arrows" style="margin-top:18px"><button type="button" id="prev" aria-label="Previous">←</button><button type="button" id="next" aria-label="Next">→</button></div></div></div>
-  <div class="chips w" id="chips" role="group" aria-label="Show features for"></div>
-  <div class="rail" id="rail" tabindex="0" role="region" aria-label="Features. Use the arrow keys to turn the cards."></div>
-  <p class="count" id="count" aria-live="off"></p>
-  <div class="puck" id="puck" aria-hidden="true"><div><span><i></i><i></i><i></i></span>Drag</div></div>
-  <dialog class="fx" id="fx" aria-labelledby="fxT"></dialog>
-</section>
+
 
 <section class="sec" id="security"><div class="w sec-in">
   <div class="in-view">
@@ -201,7 +200,7 @@
 
 <script src="js/config.js?v=12"></script>
 <script src="js/features.js?v=42"></script>
-<script src="js/main.js?v=45"></script>
+<script src="js/main.js?v=46"></script>
 <script src="js/story.js?v=50" defer></script>
 </body>
 </html>
