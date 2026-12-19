@@ -1,4 +1,4 @@
-export const PARTS = [["site", "Website and sign-in", "🔐"], ["ops", "Operations", "🎛️"], ["tv", "TV boards", "📺"], ["crm", "CRM connections", "🔌"], ["sidebar", "Sideboard", "🧭"], ["android", "Dialboard Mobile", "📱"], ["email", "Emails and messages", "✉️"]];
+export const PARTS = [["site", "Website and sign-in", "🔐"], ["ops", "Operations", "🎛️"], ["tv", "TV boards", "📺"], ["crm", "CRM connections", "🔌"], ["sidebar", "Sideboard", "🧭"], ["android", "Dialboard Companion", "📱"], ["email", "Emails and messages", "✉️"]];
 export const STATES = { ok: ["Working", "#3b7d00"], slow: ["Having trouble", "#9a6b00"], down: ["Down", "#c1121f"], work: ["Maintenance", "#1f4fd1"] };
 export const KINDS = { down: "Something's down", slow: "Something's not right", work: "Planned maintenance", info: "Just so you know" };
 const RANK = ["ok", "info", "work", "slow", "down"];

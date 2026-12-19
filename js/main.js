@@ -13,15 +13,15 @@
   const CARDS = window.DIALBOARD_FEATURES || [];
   const FAQ = [
     ["Won't this distract my reps?","It's built not to. Celebrations and bingo only react to real sales, so the way to 'play' is to close. Reps never leave their dialer, trivia takes one tap, chat is limited to messages you approve, and nothing appears on the TV unless you push it. Most of Dialboard is plain floor tooling: scripts, callbacks, targets and reports."],
-    ["Do I need any new hardware?","No. Dialboard runs in a web browser, so any TV that can show a browser works: a smart TV, a streaming stick or a small PC. Managers run it from any browser. Sideboard for reps and Dialboard Mobile for Android phones are optional add-ons."],
+    ["Do I need any new hardware?","No. Dialboard runs in a web browser, so any TV that can show a browser works: a smart TV, a streaming stick or a small PC. Managers run it from any browser. Sideboard for reps and Dialboard Companion for Android phones are optional add-ons."],
     ["Does it connect to our CRM?","Yes. HubSpot, Pipedrive, HighLevel and Close connect directly, and won deals show up on the board by themselves. Salesforce, Zoho, monday.com, Zapier, Make and most others can send sales to a private link. No CRM? Paste your sales or type them in."],
     ["Does it work with our dialer?","Dialboard runs beside the one you already use. Sideboard, an optional add-on, opens in Chrome right next to it, so there's nothing to switch."],
     ["Where does our sales data live?","In Dialboard's secure database on Google Cloud. It's encrypted, each company can only ever see its own data, and we never sell or share it. Want your data exported or deleted? Just ask."],
     ["Is it only for call centers?","No. Any sales team with a floor and a TV can use it: phone sales, inside sales, retail and showroom teams."],
     ["What does it cost?","The first 7 days are free. After that, pick one: $399 one time, with setup and 2 years of support included, or $49 a month, with setup and support included for as long as you're on it. You can cancel monthly anytime. There's no charge per rep either way, and tax is extra where it applies."],
-    ["Can I buy just Sideboard or Mobile?","No. Sideboard ($99 one time, or $19 a month) and Dialboard Mobile ($49 one time, or $9 a month) are add-ons. They plug into Dialboard, so you need a Dialboard plan first, and they stop working without it. Dialboard works fine without either one."],
-    ["What's Dialboard Complete?","Dialboard, Sideboard and Dialboard Mobile together: $77 a month, or $547 one time."],
-    ["Can I switch or cancel?","Yes. Add Sideboard or Mobile any time from your account. Monthly plans can be canceled anytime, and stay on until the end of the month you've paid for. You can also switch from monthly to owning it."]
+    ["Can I buy just Sideboard or Companion?","No. Sideboard ($99 one time, or $19 a month) and Dialboard Companion ($49 one time, or $9 a month) are add-ons. They plug into Dialboard, so you need a Dialboard plan first, and they stop working without it. Dialboard works fine without either one."],
+    ["What's Dialboard Complete?","Dialboard, Sideboard and Dialboard Companion together: $77 a month, or $547 one time."],
+    ["Can I switch or cancel?","Yes. Add Sideboard or Companion any time from your account. Monthly plans can be canceled anytime, and stay on until the end of the month you've paid for. You can also switch from monthly to owning it."]
   ];
 
   const nav = $("nav"); const solid = () => nav.classList.toggle("solid", scrollY > 20);
@@ -51,9 +51,9 @@
     dotEls.forEach((e, k) => e.classList.toggle("on", k === i)); $("frame").style.setProperty("--bgc", STEPS[i].c); };
   setStep(0);
 
-  const GROUPS = [["", "All"], ["=", "✓ In every plan"], ["=extension", "🧭 Needs Sideboard"], ["=android", "📱 Needs Mobile"], ["crm", "🔌 CRM"], ["tv", "📺 On the TV"], ["games", "🎯 Games"], ["reps", "🎧 For reps"], ["boss", "📋 For managers"], ["start", "👋 Getting started"]];
+  const GROUPS = [["", "All"], ["=", "✓ In every plan"], ["=extension", "🧭 Needs Sideboard"], ["=android", "📱 Needs Companion"], ["crm", "🔌 CRM"], ["tv", "📺 On the TV"], ["games", "🎯 Games"], ["reps", "🎧 For reps"], ["boss", "📋 For managers"], ["start", "👋 Getting started"]];
   const inG = g => f => !g || (g[0] === "=" ? f[4] === g.slice(1) : f[3] === g);
-  const dark = f => f[2] === "#fff", need = f => f[4] === "extension" ? "Sideboard" : f[4] === "android" ? "Mobile" : "";
+  const dark = f => f[2] === "#fff", need = f => f[4] === "extension" ? "Sideboard" : f[4] === "android" ? "Companion" : "";
   const rail = $("rail"), puck = $("puck"), stepW = () => slots.length > 1 ? slots[1].offsetLeft - slots[0].offsetLeft : rail.clientWidth;
   let slots = [], shown = CARDS, live = null;
   $("chips").innerHTML = GROUPS.map(([k, t], i) => `<button type="button" data-g="${k}" aria-pressed="${!i}">${t} <i>${CARDS.filter(inG(k)).length}</i></button>`).join("");
@@ -116,11 +116,29 @@
   const fx = $("fx"), byId = id => CARDS.find(f => f[0] === id), clamp = v => Math.max(0, Math.min(1, v)), out = t => 1 - Math.pow(1 - clamp(t), 3);
   const SWOOSH = "cubic-bezier(.3,.9,.2,1)";
   let ours = false, cameFrom = null, sound = false, muteAll = false, S = null, closing = null;
-  const PLAN = { price: 399, mo: 49 }, ADD = { extension: { name: "Sideboard", price: 99, mo: 19 }, android: { name: "Mobile", price: 49, mo: 9 } }, orMo = (n, plus) => `One time, or <b>${plus ? "+" : ""}$${n} a month</b>. Plus tax.`;
+  const PLAN = { price: 399, mo: 49 }, ADD = { extension: { name: "Sideboard", price: 99, mo: 19 }, android: { name: "Companion", price: 49, mo: 9 } }, orMo = (n, plus) => `One time, or <b>${plus ? "+" : ""}$${n} a month</b>. Plus tax.`;
+  const BUYS = ["plan", "p+extension", "p+android", "complete", "extension", "android"];
+  const buyOf = k => k === "plan" ? ["Dialboard", PLAN.price, PLAN.mo] : k === "complete" ? ["Dialboard Complete", PLAN.price + ADD.extension.price + ADD.android.price, PLAN.mo + ADD.extension.mo + ADD.android.mo]
+    : k.startsWith("p+") ? ["Dialboard + " + ADD[k.slice(2)].name, PLAN.price + ADD[k.slice(2)].price, PLAN.mo + ADD[k.slice(2)].mo] : ["Just " + ADD[k].name, ADD[k].price, ADD[k].mo];
+  let TL = {}; fetch("assets/f/colors.json?v=1").then(r => r.ok ? r.json() : {}).then(j => { TL = j || {}; }, () => {});
+  const lum = h => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
+  function syncC(me) {
+    if (S !== me) return; const tl = TL[fx.dataset.id], v = me.v;
+    if (tl && me.landed && !v.paused) { const t = v.currentTime; let c = tl[0][1]; for (const [at, col] of tl) { if (at <= t + .05) c = col; else break; } if (c !== me.col) { me.col = c; me.P.style.setProperty("--c", c); me.P.classList.toggle("lt", lum(c) < .55); } }
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => syncC(me)); else requestAnimationFrame(() => syncC(me));
+  }
   function paintFx(f) {
     const [id, c, , , needs, name, , p, li, qa, shot] = f, add = ADD[needs], from = add ? PLAN.price + add.price : PLAN.price, fromMo = PLAN.mo + (add ? add.mo : 0);
     const n = CARDS[(CARDS.indexOf(f) + 1) % CARDS.length];
-    const opt = (v, t, d, n, mo, on) => `<label class="opt"><input type="radio" name="fxbuy" value="${v}"${on ? " checked" : ""}><span><b>${t}</b><small>${d}</small></span><strong>$${n}<em>or $${mo}/mo</em></strong></label>`;
+    const opt = (v, t, d, n, mo, on, tag) => `<label class="opt${tag ? " best" : ""}"><input type="radio" name="fxbuy" value="${v}"${on ? " checked" : ""}><span><b>${t}${tag ? ` <i>${tag}</i>` : ""}</b><small>${d}</small></span><strong>$${n}<em>or $${mo}/mo</em></strong></label>`;
+    const why = {
+      plan: needs ? `Doesn't include this feature. It needs ${add.name}` : "Includes this feature. Everything on the floor",
+      "p+extension": needs === "extension" ? "Includes this feature" : "Adds scripts, callbacks and floor chat for reps",
+      "p+android": needs === "android" ? "Includes this feature" : "Adds Operations and alerts on your phone",
+      complete: "All three products, including this feature",
+      extension: needs === "extension" ? "Already have Dialboard? Add this feature" : "Already have Dialboard? Add it for your reps",
+      android: needs === "android" ? "Already have Dialboard? Add this feature" : "Already have Dialboard? Add it for managers" };
+    const pick0 = needs ? "p+" + needs : "plan";
     fx.innerHTML = `<div class="fx-p${dark(f) ? " lt" : ""}${reduce ? " still" : ""}" id="fxP" tabindex="-1" style="--c:${c}">
       <div class="fx-bar"><b>${esc(name)}</b><button type="button" data-x="sound" class="snd"></button><button type="button" data-x="demo">Demo</button><button type="button" data-x="price" class="pr-go">Buy</button><button type="button" data-x="close" class="x" aria-label="Close">✕</button></div>
       <section class="fx-hero${id === "onesale" ? " wide" : ""}"><div class="fx-vid"><video id="fxV" src="assets/f/${id}.mp4?v=4" loop playsinline muted preload="auto" aria-label="${esc(name)} video"></video></div>
@@ -131,9 +149,7 @@
         <div class="lines"><div class="bars">${li.map(() => "<i><u></u></i>").join("")}</div><ul>${li.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div></section>
       ${shot ? `<section class="fx-shot"><h3>This is the real screen.</h3><div><img src="assets/${shot}.jpg" alt="${esc(name)} in Dialboard"></div></section>` : ""}
       <section class="fx-price" id="fxBuy"><div class="rise"><p class="k">${add ? "Dialboard + " + add.name : "Included with Dialboard"}</p><div class="bigw"><div class="big">$${from}</div><span class="more on${add ? "" : " calm2"}" role="status">${add ? `$${PLAN.price} + $${add.price} for ${add.name}` : "✓ No add-on needed"}</span></div><p class="k2">${orMo(fromMo)}</p></div>
-        <div class="fx-buy"><div class="l">${add
-          ? opt("both", `Dialboard + ${add.name}`, "Everything, set up for you", from, fromMo, true) + opt(needs, `Just ${add.name}`, "For floors that already have Dialboard", add.price, add.mo)
-          : opt("plan", "Dialboard", "The full floor, set up for you", PLAN.price, PLAN.mo, true) + opt("both", "Dialboard + Sideboard", "Optional. You don't need it for this feature", PLAN.price + ADD.extension.price, PLAN.mo + ADD.extension.mo)}</div>
+        <div class="fx-buy"><div class="l">${BUYS.map(k => { const [t, n, mo] = buyOf(k); return opt(k, t, why[k], n, mo, k === pick0, k === pick0 && needs ? "Has this feature" : !needs && k === "plan" ? "Has this feature" : ""); }).join("")}</div>
           <div class="r"><button type="button" class="btn b-ink" data-x="buy">Buy now →</button><button type="button" class="btn b-line" data-x="demo">Book a free demo</button><small>You'll make an account first, and your first 7 days are free. Pick monthly or one time when you pay.</small></div></div>
         <div class="qa rise"><h3>${esc(qa[0])}</h3><p>${esc(qa[1])}</p></div></section>
       <section class="fx-next"><button type="button" data-see="${n[0]}" class="${dark(n) ? "lt" : ""}" style="--c:${n[1]}"><span class="pic"><img src="assets/f/${n[0]}.jpg" alt="" width="720" height="786"></span><span class="t"><small>Up next</small><b>${esc(n[5])}</b><span class="go">▶ Watch</span></span></button></section></div>`;
@@ -141,13 +157,16 @@
     const P = $("fxP"), q = s => P.querySelector(s), qq = s => [...P.querySelectorAll(s)];
     S = { P, v: $("fxV"), d: $("fxD"), hero: q(".fx-hero"), vid: q(".fx-vid"), nm: q(".fx-name"), cue: q(".cue"), say: q(".fx-say"), words: qq(".fx-say span"), demo: q(".fx-demo"), flood: q(".flood"), tile: q(".tile"), bars: qq(".bars u"), lis: qq(".lines li"), lines: q(".lines"),
       shot: q(".fx-shot"), shotIn: q(".fx-shot>div"), price: q(".fx-price"), big: q(".big"), n: from, k: q(".k"), k2: q(".k2"), more: q(".more"), rise: qq(".rise"), opts: qq(".opt"), next: q(".fx-next"), nextIn: q(".fx-next button"), bar: q(".fx-bar b"), t: 0, w: 0, hit: 0 };
-    sizeFx(); S.v.muted = !sound; paintSound(); P.addEventListener("scroll", tickFx, { passive: true });
+    sizeFx(); { const me = S; me.v.addEventListener("play", () => { if (!me.syncing) { me.syncing = 1; syncC(me); } }); } S.v.muted = !sound; paintSound(); P.addEventListener("scroll", tickFx, { passive: true });
     S.d.play().then(() => { if (!reduce) S.d.pause(); else S.d.loop = true; S.d.classList.add("on"); }, () => S.d.addEventListener("seeked", () => S.d.classList.add("on"), { once: true }));
   }
   fx.addEventListener("change", e => {
-    if (!S || e.target.name !== "fxbuy") return; const me = S, f = byId(fx.dataset.id), pick = e.target.value, a = ADD[f[4]] || ADD.extension, to = pick === "plan" ? PLAN.price : pick === "both" ? PLAN.price + a.price : a.price, was = me.n, up = to > was;
-    me.k.textContent = pick === "plan" ? "Included with Dialboard" : pick === "both" ? "Dialboard + " + a.name : "Just " + a.name;
-    me.k2.innerHTML = pick === "plan" ? orMo(PLAN.mo) : pick === "both" ? orMo(PLAN.mo + a.mo) : orMo(a.mo, true); me.more.classList.remove("on"); const say = pick === "both" ? f[4] ? `$${PLAN.price} + $${a.price} for ${a.name}` : "Sideboard is optional" : pick === "plan" ? "✓ No add-on needed" : "Needs Dialboard to work"; void me.more.offsetWidth; me.more.textContent = say; me.more.classList.toggle("calm2", pick !== "both" || !f[4]); me.more.classList.add("on");
+    if (!S || e.target.name !== "fxbuy") return; const me = S, f = byId(fx.dataset.id), pick = e.target.value, need = f[4], [title, to, mo] = buyOf(pick), was = me.n, up = to > was;
+    const has = !need || pick === "complete" || pick === need || pick === "p+" + need, just = pick === "extension" || pick === "android";
+    me.k.textContent = pick === "plan" && !need ? "Included with Dialboard" : title;
+    me.k2.innerHTML = orMo(mo, just); me.more.classList.remove("on");
+    const say = just ? "Needs Dialboard to work" : !has ? `This feature needs ${ADD[need].name}` : pick === "complete" ? "Dialboard, Sideboard and Companion" : pick === "plan" ? "✓ No add-on needed" : need ? `$${PLAN.price} + $${ADD[need].price} for ${ADD[need].name}` : `${ADD[pick.slice(2)].name} is optional`;
+    void me.more.offsetWidth; me.more.textContent = say; me.more.classList.toggle("calm2", has && pick !== "p+" + need); me.more.classList.toggle("warn", !has); me.more.classList.add("on");
     if (reduce) { me.n = to; me.big.textContent = "$" + to; return; }
     me.big.animate([{ scale: 1 }, { scale: up ? 1.13 : .92, offset: .45 }, { scale: 1 }], { duration: 620, easing: "cubic-bezier(.3,1.4,.4,1)" }); me.k.animate([{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: 320, easing: SWOOSH });
     const run = me.run = {}, t0 = performance.now(); (function roll(t) { if (me.run !== run || S !== me) return; const k = clamp((t - t0) / 560); me.n = Math.round(was + (to - was) * out(k)); me.big.textContent = "$" + me.n; if (k < 1) requestAnimationFrame(roll); })(t0);
@@ -238,9 +257,9 @@
     else if (x === "price") slide(S.price.offsetTop);
     else if (x === "sound") { sound = v.muted; muteAll = !sound; v.muted = !sound; if (sound) v.currentTime = 0; playV(); paintSound(); }
     else if (x === "buy") {
-      const pick = fx.querySelector("[name=fxbuy]:checked").value, want = pick === "both" ? f[4] || "extension" : pick;
+      const pick = fx.querySelector("[name=fxbuy]:checked").value, want = pick.startsWith("p+") ? pick.slice(2) : pick;
       try { localStorage.setItem("dialboard-want", JSON.stringify({ want, t: Date.now() })); } catch (e) {}
-      location.href = "/login" + (pick === f[4] && f[4] ? "" : "#signup");
+      location.href = "/login" + (pick === "extension" || pick === "android" ? "" : "#signup");
     } else if (x === "demo") {
       const m = $("f"), box = m.elements.message; if (!box.value.trim() || box.value.startsWith("I'd like to see: ")) box.value = "I'd like to see: " + f[5];
       history.replaceState(null, "", location.pathname + location.search); cameFrom = null; shutFx(true);

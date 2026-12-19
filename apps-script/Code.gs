@@ -410,10 +410,10 @@ function dailyNotices() {
   p.setProperty("REMINDED", JSON.stringify(done));
 }
 
-const SELLS = { plan: { name: "Dialboard", cents: 4900 }, extension: { name: "Dialboard Sideboard", cents: 1900 }, android: { name: "Dialboard Mobile", cents: 900 } };
+const SELLS = { plan: { name: "Dialboard", cents: 4900 }, extension: { name: "Dialboard Sideboard", cents: 1900 }, android: { name: "Dialboard Companion", cents: 900 } };
 const GRACE_DAYS = 7;
 const kind_ = n => /side ?b(oard|ar)|chrome/i.test(n) ? "extension" : /mobile|android/i.test(n) ? "android" : /dialboard/i.test(n) ? "plan" : "";
-const planName_ = a => a.indexOf("extension") >= 0 ? (a.indexOf("android") >= 0 ? "Dialboard Complete" : "Dialboard + Sideboard") : a.indexOf("android") >= 0 ? "Dialboard + Mobile" : "Dialboard";
+const planName_ = a => a.indexOf("extension") >= 0 ? (a.indexOf("android") >= 0 ? "Dialboard Complete" : "Dialboard + Sideboard") : a.indexOf("android") >= 0 ? "Dialboard + Companion" : "Dialboard";
 const usd_ = c => "$" + (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
 const slugOk_ = s => /^[a-z0-9-]{3,30}$/.test(s);
 const uniq_ = a => a.filter((x, i) => x && a.indexOf(x) === i).sort();
@@ -640,7 +640,7 @@ function setup() {
   Logger.log("Dialboard Server " + VERSION + ". Ready. The Leads sheet has " + (sh.getLastRow() - 1) + " leads. Emails left today: " + MailApp.getRemainingDailyQuota() + ". Now deploy a new version.");
   let acct = "off"; try { const r = idkit_("{p}/accounts:query", { returnUserInfo: false }); acct = r.code === 200 ? "on" : "off (" + r.code + " " + r.error.slice(0, 140) + ")"; } catch (e) { acct = "off (" + String(e.message).slice(0, 140) + ")"; }
   Logger.log("Styled sign-up and password emails: " + acct + ". When this is off, Firebase sends its own plain ones instead.");
-  let dl = "missing: add an HTML file called Downloads"; try { const d = JSON.parse(HtmlService.createHtmlOutputFromFile("Downloads").getContent()); dl = "Sideboard " + d.extension.version + (d.android ? ", Mobile" : ""); } catch (e) {}
+  let dl = "missing: add an HTML file called Downloads"; try { const d = JSON.parse(HtmlService.createHtmlOutputFromFile("Downloads").getContent()); dl = "Sideboard " + d.extension.version + (d.android ? ", Companion" : ""); } catch (e) {}
   Logger.log("Downloads: " + dl);
   CacheService.getScriptCache().remove("gmail_off"); let gm = "off. Paste the newest appsscript.json, then run setup again";
   if (typeof Gmail !== "undefined") { try { gmailSend_({ to: own_(), subject: "Dialboard email works", body: "This came through your own mailbox. Nothing to do.", htmlBody: "<p>This came through your own mailbox. Nothing to do.</p>", name: "Dialboard", replyTo: "hello@getdialboard.com" }); gm = "on. A test is in the inbox of " + own_(); } catch (e) { gm = "off (" + String(e.message || e).slice(0, 200) + ")"; } }

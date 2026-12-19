@@ -38,7 +38,7 @@ function paintMine() {
     ${behind && S && S.news ? `<p class="sub"><b>What's new:</b> ${esc(S.news)}</p>` : ""}
     ${waiting ? `<div class="say new">${r.by === M.email ? "You" : esc(r.by)} asked for an update${r.at ? " on " + esc(day(r.at.toMillis())) : ""}. We'll take care of it.</div>` : r && r.done && r.reply ? `<div class="say">Dialboard says: ${esc(r.reply)}</div>` : ""}
     <div class="st-acts">${behind && !waiting ? `<button class="btn b-ink" type="button" data-do="update">Ask for the update</button>` : ""}<button class="btn b-soft" type="button" data-do="broken">Something's broken</button>${M.url ? `<button class="btn b-soft" type="button" data-do="again" ${M.busy ? "disabled" : ""}>Check again</button>` : ""}</div>
-    ${addon("extension") || addon("android") ? `<div class="also">${addon("extension") ? `<span><b>Sideboard:</b> newest is ${esc(top.sidebar)}. Yours is listed at chrome://extensions.</span>` : ""}${addon("android") ? `<span><b>Dialboard Mobile:</b> newest is ${esc(top.android)}. Yours is under App info on the phone.</span>` : ""}<a class="link" href="/${esc(M.slug)}#downloads">Get the newest downloads</a></div>` : ""}`;
+    ${addon("extension") || addon("android") ? `<div class="also">${addon("extension") ? `<span><b>Sideboard:</b> newest is ${esc(top.sidebar)}. Yours is listed at chrome://extensions.</span>` : ""}${addon("android") ? `<span><b>Dialboard Companion:</b> newest is ${esc(top.android)}. Yours is under App info on the phone.</span>` : ""}<a class="link" href="/${esc(M.slug)}#downloads">Get the newest downloads</a></div>` : ""}`;
 }
 async function version() {
   if (!M.url) return; M.busy = true; paintMine();

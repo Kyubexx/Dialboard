@@ -141,7 +141,7 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 html.fx-on{overflow:hidden}
 .fx{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:rgba(8,8,14,.72);color:var(--ink);overflow:hidden}
 .fx::backdrop{background:none}
-.fx-p{--h:100vh;--on:var(--ink);position:absolute;inset:22px;border-radius:36px;background:var(--c);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;outline:0;scrollbar-width:none}.fx-p::-webkit-scrollbar{display:none}
+.fx-p{--h:100vh;--on:var(--ink);transition:background-color .35s ease;position:absolute;inset:22px;border-radius:36px;background:var(--c);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;outline:0;scrollbar-width:none}.fx-p::-webkit-scrollbar{display:none}
 .fx-p.lt{--on:#fff}.fx-p.ghost{z-index:-1}
 .fly{position:fixed;z-index:8;pointer-events:none;max-width:none}.fold{position:fixed;z-index:9;pointer-events:none}
 .fx-bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;height:76px;margin-bottom:-76px;padding:0 16px;pointer-events:none}
@@ -332,3 +332,5 @@ footer .r{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px 22px}footer .r a
 .card .nd{opacity:1!important;display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:99px;font-size:14px;font-weight:800;white-space:nowrap;background:rgba(255,255,255,.28);color:inherit}.card .nd.plus{background:#101018;color:#b8ee2c}
 .fx-name .inc{display:inline-flex;font-size:17px;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;align-items:center;padding:9px 18px;border-radius:99px;font-weight:800;background:rgba(255,255,255,.3)}.fx-name .inc.plus{background:#101018;color:#b8ee2c}
 @media(max-width:800px){.fx-name .inc{font-size:15px;padding:7px 14px;margin-top:6px}}
+.more.warn{background:#ffe1e1;color:#9b1c1c}
+.fx-buy .l{gap:10px}.fx-buy .opt{padding:14px 18px;border-radius:22px}.fx-buy .opt strong{font-size:22px}.opt b i{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:#b8ee2c;color:#101018;font-style:normal;font-size:12px;vertical-align:2px}

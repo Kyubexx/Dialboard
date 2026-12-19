@@ -117,10 +117,10 @@ function render(u) {
 function finishPick() {
   let w = null; try { w = JSON.parse(localStorage.getItem("dialboard-want")); } catch (e) {}
   if (!w || !canBill() || me.staff || waitingRoom) return;
-  const drop = () => { try { localStorage.removeItem("dialboard-want"); } catch (e) {} }, paid = status() === "active", addon = w.want === "extension" || w.want === "android";
-  if (!(Date.now() - w.t < 14 * 864e5) || (paid && (!addon || ((plan && plan.addons) || []).includes(w.want)))) return drop();
+  const drop = () => { try { localStorage.removeItem("dialboard-want"); } catch (e) {} }, paid = status() === "active", addon = w.want === "extension" || w.want === "android" || w.want === "complete", wants = w.want === "complete" ? ["extension", "android"] : addon ? [w.want] : w.want === "both" ? ["extension"] : [];
+  if (!(Date.now() - w.t < 14 * 864e5) || (paid && (!addon || wants.every(k => ((plan && plan.addons) || []).includes(k))))) return drop();
   if (paid) { drop(); history.replaceState(null, "", "#downloads"); }
-  else if (!w.seen) { if (addon) { buy.add.add(w.want); paintBuy(); } else if (w.want === "both") { buy.add.add("extension"); paintBuy(); } w.seen = 1; try { localStorage.setItem("dialboard-want", JSON.stringify(w)); } catch (e) {} history.replaceState(null, "", "#billing"); }
+  else if (!w.seen) { if (wants.length) { wants.forEach(k => buy.add.add(k)); paintBuy(); } w.seen = 1; try { localStorage.setItem("dialboard-want", JSON.stringify(w)); } catch (e) {} history.replaceState(null, "", "#billing"); }
 }
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-copyurl]"); if (c) return copy(c.dataset.copyurl, c.dataset.what);
@@ -202,12 +202,12 @@ function paintBilling() {
   const pay = payUrl(), portal = portalUrl();
   setLink($("payBtn"), pay); $("payBtn").textContent = s === "past_due" ? "Pay now →" : "Buy Dialboard →";
   if (!b.payLink || month) $("payBtn").hidden = true; paintBuy(); paintMonthly();
-  $("addHint").innerHTML = month || custom() || !$("buyBox").hidden ? "" : `<b>Optional add-ons:</b> Sideboard is $99 and Mobile is $49, one time each, plus tax. <a class="link" href="#downloads">See what they do</a>`;
+  $("addHint").innerHTML = month || custom() || !$("buyBox").hidden ? "" : `<b>Optional add-ons:</b> Sideboard is $99 and Companion is $49, one time each, plus tax. <a class="link" href="#downloads">See what they do</a>`;
   setLink($("portalBtn"), portal); $("portalBtn").hidden = !portal;
   if (waitingRoom) { $("planStatus").textContent = "Waiting for approval"; $("planRenew").textContent = `Your ${BILL.trialDays || 7}-day free trial starts when you're approved.`; $("payBtn").hidden = $("buyBox").hidden = $("monBox").hidden = true; $("billNote").textContent = "There's nothing to pay yet."; return; }
   $("billNote").textContent = b.note || (!pay ? "Online payment is being set up. We'll send your first invoice by email." : "");
 }
-const MON = BILL.monthly || { price: 49, extension: 19, android: 9, links: {} }, KINDS = [["extension", "🧭", "Sideboard", "Scripts, callbacks and macros next to each rep's dialer", 99], ["android", "📱", "Mobile", "Run the floor from an Android phone", 49]];
+const MON = BILL.monthly || { price: 49, extension: 19, android: 9, links: {} }, KINDS = [["extension", "🧭", "Sideboard", "Scripts, callbacks and macros next to each rep's dialer", 99], ["android", "📱", "Companion", "Run the floor from an Android phone", 49]];
 const monthly = () => /\/month$/.test((billing && billing.price) || "") && status() !== "canceled", custom = () => !!(billing && billing.payLink);
 const money = c => "$" + (c % 100 ? (c / 100).toFixed(2) : c / 100), dayOf = t => new Date(t).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
 const buy = { how: "month", add: new Set() }; let canMonth = null, mine = null, waitPay = 0;
@@ -216,11 +216,11 @@ const withMe = url => { const u = new URL(url); u.searchParams.set("client_refer
 function paintBuy() {
   const s = status(), box = $("buyBox"); box.hidden = waitingRoom || !!me.staff || !canBill() || custom() || s === "active" || monthly(); if (box.hidden) return;
   if (canMonth === null) { canMonth = undefined; plans("ready").then(r => !!(r && r.ready), () => false).then(v => { canMonth = v; if (!$("buyBox").hidden) paintBuy(); }); }
-  const m = buy.how === "month", a = ["extension", "android"].filter(k => buy.add.has(k)), key = a.length === 2 ? "complete" : a[0] || "plan", total = m ? MON.price + a.reduce((t, k) => t + MON[k], 0) : 399, url = httpsOnly(m ? (canMonth ? (MON.links || {})[key] : "") : BILL.paymentLink), name = { plan: "Dialboard", extension: "Dialboard + Sideboard", android: "Dialboard + Mobile", complete: "Dialboard Complete" }[m ? key : "plan"];
+  const m = buy.how === "month", a = ["extension", "android"].filter(k => buy.add.has(k)), key = a.length === 2 ? "complete" : a[0] || "plan", total = m ? MON.price + a.reduce((t, k) => t + MON[k], 0) : 399, url = httpsOnly(m ? (canMonth ? (MON.links || {})[key] : "") : BILL.paymentLink), name = { plan: "Dialboard", extension: "Dialboard + Sideboard", android: "Dialboard + Companion", complete: "Dialboard Complete" }[m ? key : "plan"];
   const was = box.dataset.total;
   box.innerHTML = `<div class="ph"><div><h2>Pick your plan</h2><p class="sub">Same Dialboard, same setup, and no charge per rep either way.</p></div></div>
     <div class="hows" role="radiogroup" aria-label="How you'd like to pay">${[["month", "Monthly", "$" + MON.price, "a month", "Setup and support included for as long as you pay. Cancel anytime."], ["once", "Own it", "$399", "one time", "Setup and 2 years of support included. It's yours to keep."]].map(([v, t, p, w, d]) => `<label class="how"><input type="radio" name="how" value="${v}" ${buy.how === v ? "checked" : ""}><span><b>${t}</b><strong>${p} <small>${w}</small></strong><em>${d}</em></span></label>`).join("")}</div>
-    ${m ? `<div class="adds2">${KINDS.map(([k, ic, n, d]) => `<label class="flag"><span><b>${ic} ${n} · +$${MON[k]} a month</b><small>${d}</small></span><input type="checkbox" role="switch" value="${k}" ${buy.add.has(k) ? "checked" : ""}></label>`).join("")}</div>` : `<p class="hint" style="margin-top:16px">Want Sideboard ($99) or Mobile ($49)? Add them from <a class="link" href="#downloads">Downloads</a> right after you pay for Dialboard.</p>`}
+    ${m ? `<div class="adds2">${KINDS.map(([k, ic, n, d]) => `<label class="flag"><span><b>${ic} ${n} · +$${MON[k]} a month</b><small>${d}</small></span><input type="checkbox" role="switch" value="${k}" ${buy.add.has(k) ? "checked" : ""}></label>`).join("")}</div>` : `<p class="hint" style="margin-top:16px">Want Sideboard ($99) or Companion ($49)? Add them from <a class="link" href="#downloads">Downloads</a> right after you pay for Dialboard.</p>`}
     <div class="sum2"><div><b>${name}</b><span><strong id="buyN">$${total}</strong> ${m ? "a month" : "one time"}, plus tax</span></div>${url ? `<a class="btn b-ink" id="buyGo" href="${esc(withMe(url))}" target="_blank" rel="noopener">${m ? "Start monthly" : "Buy Dialboard"} →</a>` : m && canMonth === undefined ? '<button class="btn b-ink" type="button" disabled>One moment…</button>' : '<a class="btn b-ink" href="#support">Message us to start →</a>'}</div>
     <p class="hint">${m && canMonth === false ? "Tell us you'd like monthly and we'll send your link." : m ? `You pay $${total} plus tax today, then every month until you cancel. You can cancel online any time.` : "You pay once, and there's no monthly bill."} By paying, you agree to our <a class="link" href="/terms" target="_blank">Terms</a>.</p>`;
   box.dataset.total = total; if (was && was !== String(total) && !matchMedia("(prefers-reduced-motion:reduce)").matches) $("buyN").animate([{ scale: 1 }, { scale: 1.14, offset: .4 }, { scale: 1 }], { duration: 420, easing: "cubic-bezier(.3,1.4,.4,1)" });
@@ -242,7 +242,7 @@ async function paintMonthly(r) {
   const box = $("monBox"); box.hidden = waitingRoom || !monthly() || me.role !== "admin"; if (box.hidden) return;
   if (me.staff) { box.innerHTML = '<p class="sub">They pay monthly. Only their own admins can change the plan here. You can see the payments in Stripe.</p>'; return; }
   if (!r && !mine) { box.innerHTML = '<p class="sub">Getting your plan…</p>'; r = await plans("state").catch(() => null); if (!r || !r.plan) { box.innerHTML = '<p class="sub">We can\'t load your plan right now. Refresh in a minute, or <a class="link" href="#support">message us</a>.</p>'; return; } }
-  if (r && r.plan) { mine = r.plan; $("planName").textContent = ["Dialboard", "Dialboard + Sideboard", "Dialboard + Mobile", "Dialboard Complete"][(mine.addons.includes("extension") ? 1 : 0) + (mine.addons.includes("android") ? 2 : 0)]; $("planPrice").textContent = money(mine.total) + "/month"; if (mine.ends) $("planRenew").textContent = "Ends " + dayOf(mine.ends); else if (mine.status === "active") $("planRenew").textContent = "Renews " + dayOf(mine.renews); }
+  if (r && r.plan) { mine = r.plan; $("planName").textContent = ["Dialboard", "Dialboard + Sideboard", "Dialboard + Companion", "Dialboard Complete"][(mine.addons.includes("extension") ? 1 : 0) + (mine.addons.includes("android") ? 2 : 0)]; $("planPrice").textContent = money(mine.total) + "/month"; if (mine.ends) $("planRenew").textContent = "Ends " + dayOf(mine.ends); else if (mine.status === "active") $("planRenew").textContent = "Renews " + dayOf(mine.renews); }
   const p = mine, late = p.status === "past_due", dropped = k => p.drops[k];
   box.innerHTML = `<div class="ph"><div><h2>Your monthly plan</h2><p class="sub">${p.ends ? `Canceled. Everything stays on until <b>${dayOf(p.ends)}</b>.` : late ? "Your last payment didn't go through. Update your card and we'll try it again." : `${money(p.total)} plus tax, next on <b>${dayOf(p.renews)}</b>.`}</p></div></div>
     ${KINDS.map(([k, ic, n, d]) => { const o = p.offers.find(x => x.kind === k), off = dropped(k), hold = p.holds.includes(k); return `<div class="flag"><span><b>${ic} ${n} · $${MON[k]} a month</b><small>${hold ? "Waiting for your bank payment to clear. It switches on by itself." : off ? "Comes off " + dayOf(off * 1000) : d}</small></span>${hold ? '<em class="pill p-pending">On its way</em>' : o ? `<button class="btn b-ink sm" type="button" data-plan="add" data-k="${k}" ${late || p.ends ? "disabled" : ""}>${off ? "Keep it" : "Add"}</button>` : `<button class="btn b-soft sm" type="button" data-plan="drop" data-k="${k}">Take off</button>`}</div>`; }).join("")}
@@ -277,7 +277,7 @@ function paintDownloads() {
 }
 const ADDON = {
   extension: { id: "dlExt", title: "Sideboard", text: "The call script, callbacks, trivia and floor chat, right next to each rep's dialer.", src: "/assets/w/sidebar.mp4?v=2", poster: "/assets/sidebar.jpg?v=2" },
-  android: { id: "dlApk", title: "Dialboard Mobile", text: "Run the floor from anywhere in the room, with an alert for every sale and request.", src: "/assets/w/android.mp4?v=2", poster: "/assets/android.jpg?v=2" }
+  android: { id: "dlApk", title: "Dialboard Companion", text: "Run the floor from anywhere, with an alert for every sale and request.", src: "/assets/w/android.mp4?v=2", poster: "/assets/android.jpg?v=2" }
 };
 function showAddon(kind) {
   const x = ADDON[kind], a = $(x.id), own = !!a.dataset.get;
@@ -457,7 +457,7 @@ function paintFlags() {
   const groups = [...new Set(FLAGS.map(f => f.group))];
   $("flagList").innerHTML = groups.map(g => `<fieldset class="flags"><legend>${esc(g)}</legend>${FLAGS.filter(f => f.group === g).map(f => {
     const locked = typeof locks[f.id] === "boolean", unpaid = f.paid && !addons.includes(f.paid), dead = locked || unpaid;
-    const why = locked ? "Set by Dialboard" : unpaid ? (f.paid === "android" ? "Needs Mobile" : "Needs Sideboard") : "";
+    const why = locked ? "Set by Dialboard" : unpaid ? (f.paid === "android" ? "Needs Companion" : "Needs Sideboard") : "";
     return `<label class="flag ${dead ? "dead" : ""}"><span><b>${esc(f.name)}</b><small>${esc(f.hint)}${f.needs ? ". Needs " + esc(FLAGS.find(x => x.id === f.needs).name.toLowerCase()) : ""}</small></span>${why ? `<em class="pill p-pending">${why}</em>` : ""}<input type="checkbox" role="switch" value="${f.id}" ${(dead ? eff[f.id] : chosen[f.id]) ? "checked" : ""} ${dead ? "disabled" : ""}></label>`; }).join("")}</fieldset>`).join("");
   $("flagSeats").textContent = plan ? `${plan.seats} ${plan.seats === 1 ? "person" : "people"} can run Operations at the same time. Need more? Message us.` : "";
 }

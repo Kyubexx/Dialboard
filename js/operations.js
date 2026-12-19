@@ -69,3 +69,14 @@ async function fresh(now) {
 fresh.at = 0;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") fresh(); });
 try { new BroadcastChannel("dialboard:" + slug).onmessage = () => fresh(true); } catch (e) {}
+(() => {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), home = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  let seen = false; try { seen = localStorage.getItem("dialboard-a2hs") === "1"; } catch (e) {}
+  if (!ios || home || seen) return;
+  const b = document.createElement("div");
+  b.setAttribute("role", "note");
+  b.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;background:#fff;color:#101018;box-shadow:0 10px 40px rgba(0,0,0,.25);font:600 15px/1.35 'Plus Jakarta Sans',system-ui,sans-serif";
+  b.innerHTML = '<span style="flex:1">Put Dialboard on your Home Screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button type="button" aria-label="Close" style="border:0;background:#f3f2f8;border-radius:99px;width:34px;height:34px;font-size:16px">✕</button>';
+  b.querySelector("button").onclick = () => { b.remove(); try { localStorage.setItem("dialboard-a2hs", "1"); } catch (e) {} };
+  document.body.append(b);
+})();

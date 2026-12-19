@@ -15,7 +15,7 @@ export const FLAGS = [
   { id: "chat", group: "Rep tools", name: "Floor chat", hint: "Preset requests from reps to managers, in Sideboard", on: false, paid: "extension" },
   { id: "macros", group: "Rep tools", name: "Macros", hint: "Hotkeys and voice commands in Sideboard", on: false, paid: "extension" },
   { id: "extension", group: "Apps", name: "Sideboard", hint: "The panel reps keep next to the dialer", on: true, paid: "extension" },
-  { id: "android", group: "Apps", name: "Dialboard Mobile", hint: "Operations on a phone, with alerts", on: true, paid: "android" }
+  { id: "android", group: "Apps", name: "Dialboard Companion", hint: "Operations on a phone, with alerts", on: true, paid: "android" }
 ];
 export const FLAG_IDS = FLAGS.map(f => f.id);
 export const defaultFlags = () => Object.fromEntries(FLAGS.map(f => [f.id, f.on]));

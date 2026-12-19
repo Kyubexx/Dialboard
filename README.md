@@ -12,7 +12,7 @@ Dialboard is software for sales floors. It puts live sales and targets on your T
 - **Live TV boards.** Sales, targets and product goals, updated as your team sells.
 - **Sideboard, for reps** (add-on). The call script, callbacks and macros sit next to the dialer, so nobody leaves the phone.
 - **Recognition for every sale.** Celebrations, trivia and product bingo. Nothing plays unless you push it.
-- **Oversight for managers.** Sales, inventory and reports in one place, in any browser, or with Dialboard Mobile for Android (add-on).
+- **Oversight for managers.** Sales, inventory and reports in one place, in any browser, or with Dialboard Companion for Android (add-on).
 
 ## How it works
 
@@ -26,7 +26,7 @@ Dialboard is software for sales floors. It puts live sales and targets on your T
 |---|---|
 | **Dialboard** (required) | $399 one time, or $49 a month, per workspace |
 | Add-on: Sideboard (Chrome) | + $99 one time, or + $19 a month |
-| Add-on: Dialboard Mobile (Android) | + $49 one time, or + $9 a month |
+| Add-on: Dialboard Companion (Android) | + $49 one time, or + $9 a month |
 | **Dialboard Complete** (all three) | $547 one time, or $77 a month |
 
 The add-ons extend Dialboard. They need a Dialboard plan and don't work on their own. Monthly plans can be canceled anytime.
